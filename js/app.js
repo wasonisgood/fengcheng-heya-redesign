@@ -469,24 +469,23 @@
     app.innerHTML = `
       <div class="view-title"><h1>義賣小物</h1></div>
       <p class="muted">所得將用於社群服務。商品數量有限，售完即止。</p>
-      <div class="grid grid-2">
+      <ul class="prod-list">
         ${items.map((p) => {
           const inCart = (c.find((x) => x.product_id === p.id) || {}).qty || 0;
-          return `<article class="card product">
-            <div class="thumb" aria-hidden="true"></div>
+          return `<li class="prod">
             <div>
               <h3>${esc(p.name)}</h3>
-              <p class="muted" style="margin:0 0 6px">${esc(p.description || '')}</p>
-              <div class="row" style="justify-content:space-between">
-                <span class="price">${money(p.price)}</span>
-                ${p.stock > 0
-                  ? `<button class="btn" style="min-height:40px" data-action="addCart" data-id="${esc(p.id)}" data-max="${p.stock}">加入購物車${inCart ? `（${inCart}）` : ''}</button>`
-                  : '<span class="status warn">已售完</span>'}
-              </div>
+              <p class="muted">${esc(p.description || '')}</p>
             </div>
-          </article>`;
+            <div class="prod-buy">
+              <span class="price">${money(p.price)}</span>
+              ${p.stock > 0
+                ? `<button class="btn small" data-action="addCart" data-id="${esc(p.id)}" data-max="${p.stock}">加入購物車${inCart ? `（${inCart}）` : ''}</button>`
+                : '<span class="status warn">已售完</span>'}
+            </div>
+          </li>`;
         }).join('')}
-      </div>`;
+      </ul>`;
     renderCartBar();
   }
   handlers.click.addCart = (el) => {
@@ -558,19 +557,20 @@
       <div class="view-title"><h1>互助團體</h1></div>
       <p class="muted">團體由經過培訓的志工帶領。報名後我們會透過你留下的方式與你聯絡。</p>
       ${items.map((g) => `
-        <article class="card" style="margin-bottom:12px">
+        <article class="group">
           <h2>${esc(g.name)}</h2>
-          <p class="muted" style="margin:0">${esc(g.schedule || '')}　${esc(g.format || '')}</p>
+          <p class="meta">${esc(g.schedule || '')}　${esc(g.format || '')}　已報名 ${g.signup_count || 0} / ${g.capacity || '不限'}</p>
           <p>${esc(g.description || '')}</p>
-          <div class="meta">已報名 ${g.signup_count || 0} / ${g.capacity || '不限'}</div>
-          <details style="margin-top:10px"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--fukatake)">報名這個團體</summary>
-            <form class="stack" data-form="signup" data-id="${esc(g.id)}" style="margin-top:8px">
+          <details class="signup-toggle">
+            <summary>報名這個團體</summary>
+            <form class="stack" data-form="signup" data-id="${esc(g.id)}">
               <label>暱稱<input name="alias" required maxlength="30" autocomplete="off"></label>
               <label>聯絡方式 <span class="hint">選填</span><input name="contact" maxlength="120"></label>
-              <button class="btn block" type="submit">送出報名</button>
+              <div><button class="btn" type="submit">送出報名</button></div>
             </form>
           </details>
-        </article>`).join('') || empty('目前沒有團體')}`;
+        </article>`).join('') || empty('目前沒有團體')}
+`;
   }
   handlers.submit.signup = async (f) => {
     try {
@@ -592,7 +592,7 @@
       <div class="chips" role="group" aria-label="月份" style="margin-top:12px">
         ${months.map((m) => `<button class="chip" data-action="outreachMonth" data-value="${m}" aria-pressed="${m === month}">${m.replace('-', ' 年 ')} 月</button>`).join('')}
       </div>
-      <div class="card">${items.length ? `<ul class="list">${items.map((o) => `
+      <div>${items.length ? `<ul class="list">${items.map((o) => `
         <li><div><span class="tag">${esc(o.region)}</span><strong>${esc(o.location)}</strong></div>
         <div class="meta">${esc((o.dates || []).join('、'))} ${o.note ? `· ${esc(o.note)}` : ''}</div></li>`).join('')}</ul>` : empty('這個月份沒有示範場次')}</div>`;
   }
@@ -612,9 +612,9 @@
       </form>
       <p class="muted" style="margin:10px 0 0">${tags.map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</p>
       <div style="margin-top:12px">${items.length ? items.map((r) => `
-        <a class="card card-link" href="#/resources/${esc(r.id)}">
+        <a class="card-link res-row" href="#/resources/${esc(r.id)}">
           <h2>${esc(r.title)}</h2>
-          <p class="muted" style="margin:0">${esc(r.summary || '')}</p>
+          <p class="muted">${esc(r.summary || '')}</p>
           <div class="meta">約 ${r.reading_minutes} 分鐘閱讀</div>
         </a>`).join('') : empty('找不到符合的資源')}</div>`;
   }
@@ -624,7 +624,7 @@
     const r = await api.resource(id);
     if (seq !== renderSeq) return;
     app.innerHTML = `<p><a href="#/resources">← 回到健康資源</a></p>
-      <article class="card"><h1>${esc(r.title)}</h1>
+      <article><h1>${esc(r.title)}</h1>
       <p class="muted">約 ${r.reading_minutes} 分鐘閱讀</p>
       <p>${esc(r.body || r.summary || '')}</p>
       <div class="notice">本內容為一般性資訊，不能取代醫師診療。</div></article>`;
@@ -636,10 +636,10 @@
     if (seq !== renderSeq) return;
     app.innerHTML = `
       <div class="view-title"><h1>友善連結</h1></div>
-      <div class="card">
+      <div>
         <ul class="list">${items.map((l) => `<li>${l.href
           ? `<a href="${esc(l.href)}" target="_blank" rel="noopener noreferrer">${esc(l.name)}</a>`
-          : `<div style="padding:14px 4px">${esc(l.name)}</div>`}</li>`).join('')}</ul>
+          : `<div class="plain-row">${esc(l.name)}</div>`}</li>`).join('')}</ul>
       </div>`;
   }
 

@@ -275,3 +275,26 @@ dialog::backdrop { background: rgba(31, 24, 38, .6); }
 .progress { font-size: .88rem; color: var(--muted); letter-spacing: .08em; margin: 0 0 14px; }
 .section h2 .no { display: inline-block; min-width: 2.2em; color: var(--rose); font-family: var(--display); font-weight: 700; }
 .section > h2 { margin-top: 4px; }
+
+/* ---- 第二批：義賣、團體、外展、專欄、連結 ---- */
+.prod-list { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--rule); }
+.prod { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px 18px; align-items: start; padding: 16px 0; border-bottom: 1px solid var(--hair); }
+.prod h3 { margin-bottom: 4px; }
+.prod p { margin: 0; }
+.prod-buy { display: grid; justify-items: end; gap: 8px; text-align: right; }
+.prod .price { font-family: var(--display); font-weight: 700; font-size: 1.15rem; color: var(--rose); }
+.group { padding: 18px 0; border-bottom: 1px solid var(--hair); }
+.group h2 { font-size: 1.2rem; margin-bottom: 4px; }
+.group p { margin: 6px 0; }
+.signup-toggle { margin-top: 10px; }
+.signup-toggle summary { cursor: pointer; font-weight: 700; color: var(--rose); min-height: 44px; display: flex; align-items: center; list-style: none; }
+.signup-toggle summary::-webkit-details-marker { display: none; }
+.signup-toggle summary::after { content: " +"; }
+.signup-toggle[open] summary::after { content: " −"; }
+.signup-toggle form { margin-top: 10px; padding-left: 12px; border-left: 3px solid var(--rose-soft); }
+.res-row { display: block; text-decoration: none; color: var(--ink); }
+.res-row h2 { font-size: 1.15rem; margin-bottom: 2px; }
+.res-row:hover h2 { color: var(--rose); }
+.plain-row { padding: 14px 0; border-bottom: 1px solid var(--hair); }
+.tag + .tag { margin-left: 4px; }
+@media (max-width: 640px) { .prod { grid-template-columns: 1fr; } .prod-buy { justify-items: start; text-align: left; } }
