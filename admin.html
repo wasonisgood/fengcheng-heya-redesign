@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>後台｜風城部屋改版示範</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css?v=2">
+  <style>
+    .admin-wrap { max-width: 1100px; margin: 0 auto; padding: 16px; }
+    .admin-tabs { display: flex; gap: 8px; overflow-x: auto; margin: 12px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--c-border); vertical-align: top; }
+    th { color: var(--c-muted); font-weight: 600; }
+    .table-wrap { overflow-x: auto; }
+    .mini { min-height: 36px; padding: 0 10px; font-size: .85rem; }
+    .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .stat { padding: 14px; border-radius: var(--radius-sm); background: var(--c-chip); }
+    .stat strong { display: block; font-size: 1.4rem; }
+    @media (min-width: 960px) { .stat-grid { grid-template-columns: repeat(4, 1fr); } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <strong>後台管理</strong>
+      <span class="demo-badge" id="mode-badge">—</span>
+      <div class="topbar-actions">
+        <a class="btn ghost mini" href="index.html">回前台</a>
+        <button class="btn danger mini" id="logout" type="button" hidden>登出</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="admin-wrap">
+    <section id="login" class="card" hidden>
+      <h1>後台登入</h1>
+      <p class="muted">請輸入後台權杖（由系統管理員發放）。權杖只保存在本分頁的 sessionStorage，關閉分頁即清除。</p>
+      <form class="stack" data-form="login">
+        <label>權杖<input type="password" name="token" required autocomplete="off"></label>
+        <button class="btn block" type="submit">登入</button>
+      </form>
+    </section>
+
+    <section id="console" hidden>
+      <div class="admin-tabs" role="tablist" aria-label="後台功能">
+        <button class="chip" role="tab" data-tab="stats" aria-pressed="true">概覽</button>
+        <button class="chip" role="tab" data-tab="consultations" aria-pressed="false">諮詢</button>
+        <button class="chip" role="tab" data-tab="appointments" aria-pressed="false">預約</button>
+        <button class="chip" role="tab" data-tab="orders" aria-pressed="false">訂單</button>
+        <button class="chip" role="tab" data-tab="posts" aria-pressed="false">文章</button>
+        <button class="chip" role="tab" data-tab="products" aria-pressed="false">商品庫存</button>
+        <button class="chip" role="tab" data-tab="audit" aria-pressed="false">稽核紀錄</button>
+      </div>
+      <div id="panel" class="card"></div>
+    </section>
+  </div>
+
+  <script src="js/config.js?v=2"></script>
+  <script src="js/api.js?v=2"></script>
+  <script src="js/maeve-mock.js?v=2"></script>
+  <script src="js/admin.js?v=2"></script>
+</body>
+</html>

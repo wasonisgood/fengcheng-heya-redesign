@@ -1,0 +1,808 @@
+/* 風城部屋改版示範 — 前台應用程式（純 JS，無建置工具）
+ * 路由採 hash（#/...），相容 GitHub Pages 靜態託管。
+ */
+(function () {
+  'use strict';
+
+  const cfg = window.APP_CONFIG || {};
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const app = $('#app');
+  let api = null;
+  let renderSeq = 0;
+  let site = null;
+
+  /* ---------- 小工具 ---------- */
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const TZ = 'Asia/Taipei';
+  const fmtDate = (iso, opts) => (iso ? new Date(iso).toLocaleString('zh-TW', { timeZone: TZ, ...opts }) : '—');
+  const fmtDay = (iso) => fmtDate(iso, { year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short' });
+  const fmtTime = (iso) => fmtDate(iso, { hour: '2-digit', minute: '2-digit' });
+  const dayKey = (d) => d.toLocaleDateString('sv-SE', { timeZone: TZ });
+  const isFuture = (iso) => new Date(iso).getTime() > Date.now();
+  const money = (n) => `NT$ ${Number(n || 0).toLocaleString('zh-TW')}`;
+  const STATUS_TEXT = {
+    new: '已收到', in_progress: '處理中', replied: '已回覆', closed: '已結案',
+    booked: '已預約', cancelled: '已取消', completed: '已完成', no_show: '未到',
+    confirmed: '已報名', waitlist: '候補中', pending: '待處理', paid: '已付款', shipped: '已寄出',
+  };
+  const TOPIC_TEXT = { health: '健康', testing: '篩檢', relationship: '關係', family: '家庭', legal: '法律', other: '其他' };
+  const CATEGORY_TEXT = { testing: '篩檢', peer_group: '互助團體', talk: '講座', other: '其他' };
+  const TYPE_TEXT = { announcement: '最新消息', press: '新聞稿', report: '活動報導', column: '健康專欄' };
+
+  function toast(msg, kind = 'ok') {
+    let el = $('#toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'toast';
+      el.setAttribute('role', 'status');
+      el.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:60;max-width:90vw;padding:12px 16px;border-radius:12px;color:#fff;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.2);transition:opacity .3s';
+      document.body.appendChild(el);
+    }
+    el.style.background = kind === 'err' ? '#b42318' : '#1d1b26';
+    el.textContent = msg;
+    el.style.opacity = '1';
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.style.opacity = '0'; }, 2600);
+  }
+
+  function errMsg(e) {
+    const errs = e && e.data && Array.isArray(e.data.errors) ? e.data.errors : [];
+    return errs.length ? `${e.message}：${errs.map((x) => x.message).join('、')}` : (e.message || '發生錯誤，請稍後再試');
+  }
+
+  function skeleton(n = 3) { return Array.from({ length: n }, () => '<div class="skeleton" aria-hidden="true"></div>').join(''); }
+  function empty(msg) { return `<div class="empty">${esc(msg)}</div>`; }
+
+  /* ---------- 設定（字級／主題／對比） ---------- */
+  const SETTINGS_KEY = 'fch-settings';
+  const defaults = { fontScale: 1, theme: 'system', contrast: false };
+  let settings = { ...defaults, ...(JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')) };
+
+  function applySettings() {
+    const root = document.documentElement;
+    root.style.setProperty('--font-scale', String(settings.fontScale));
+    const dark = settings.theme === 'dark' || (settings.theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    root.dataset.theme = dark ? 'dark' : 'light';
+    if (settings.contrast) root.dataset.contrast = 'high'; else delete root.dataset.contrast;
+  }
+  function saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); applySettings(); }
+  applySettings();
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applySettings);
+
+  /* ---------- 購物車 ---------- */
+  const CART_KEY = 'fch-cart';
+  const cart = {
+    get() { try { return JSON.parse(localStorage.getItem(CART_KEY) || '[]'); } catch (e) { return []; } },
+    set(items) { localStorage.setItem(CART_KEY, JSON.stringify(items)); renderCartBar(); },
+  };
+
+  /* ---------- 事件委派 ---------- */
+  const handlers = { click: {}, submit: {}, input: {}, change: {} };
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-action]');
+    if (el && handlers.click[el.dataset.action]) handlers.click[el.dataset.action](el, e);
+  });
+  document.addEventListener('submit', (e) => {
+    const f = e.target;
+    if (f.dataset && f.dataset.form && handlers.submit[f.dataset.form]) {
+      e.preventDefault();
+      handlers.submit[f.dataset.form](f, e);
+    }
+  });
+  document.addEventListener('change', (e) => {
+    const el = e.target;
+    if (el.dataset && el.dataset.change && handlers.change[el.dataset.change]) handlers.change[el.dataset.change](el, e);
+  });
+  document.addEventListener('input', (e) => {
+    const el = e.target;
+    if (el.dataset && el.dataset.input && handlers.input[el.dataset.input]) handlers.input[el.dataset.input](el, e);
+  });
+
+  /* ---------- 快速離開 ---------- */
+  handlers.click.quickExit = () => { window.location.replace(cfg.quickExitUrl || 'https://www.google.com/'); };
+
+  /* ---------- 頁面：首頁 ---------- */
+  async function viewHome(seq) {
+    const [home] = await Promise.all([api.home()]);
+    if (seq !== renderSeq) return;
+    const banners = (home.banners || []).map((b) => `<div class="banner">${esc(b.title)}</div>`).join('');
+    const events = home.upcoming_events.length
+      ? `<ul class="list">${home.upcoming_events.map((e) => `
+          <li><a href="#/events/${esc(e.id)}"><strong>${esc(e.title)}</strong>
+          <div class="meta">${esc(fmtDay(e.starts_at))} ${esc(fmtTime(e.starts_at))} · ${esc(e.location || '')}</div></a></li>`).join('')}</ul>`
+      : empty('近期沒有活動');
+    const notices = `<ul class="list">${home.announcements.map((a) => `
+        <li><a href="#/news/${esc(a.id)}">${esc(a.title)}</a></li>`).join('')}</ul>`;
+    app.innerHTML = `
+      <section class="hero" aria-labelledby="hero-title">
+        <h1 id="hero-title">免費匿名篩檢・諮詢・互助，就在你身邊</h1>
+        <p>預約不需實名，取得匿名代碼即可完成。有任何問題，也可以匿名諮詢。</p>
+        <div class="cta">
+          <a class="btn" href="#/testing">預約篩檢</a>
+          <a class="btn secondary" style="color:#fff;border-color:#fff" href="#/consult">匿名諮詢</a>
+        </div>
+      </section>
+
+      <nav class="section grid grid-actions" aria-label="常用功能">
+        <a class="action-tile" href="#/testing"><span class="ico">🩺</span><strong>篩檢預約</strong><small>選地點與時段</small></a>
+        <a class="action-tile" href="#/consult"><span class="ico">💬</span><strong>匿名諮詢</strong><small>取得單號追蹤</small></a>
+        <a class="action-tile" href="#/events"><span class="ico">📅</span><strong>活動報名</strong><small>講座與團體</small></a>
+        <a class="action-tile" href="#/store"><span class="ico">🛍️</span><strong>義賣小物</strong><small>線上選購取貨</small></a>
+      </nav>
+
+      <section class="section" aria-labelledby="banner-h">
+        <div class="section-head"><h2 id="banner-h">焦點</h2></div>
+        <div class="banner-strip" role="list">${banners}</div>
+      </section>
+
+      <section class="section" aria-labelledby="ev-h">
+        <div class="section-head"><h2 id="ev-h">近期活動</h2><a href="#/events">全部活動</a></div>
+        <div class="card">${events}</div>
+      </section>
+
+      <section class="section" aria-labelledby="news-h">
+        <div class="section-head"><h2 id="news-h">最新消息</h2><a href="#/news">全部消息</a></div>
+        <div class="card">${notices}</div>
+      </section>
+
+      <section class="section" aria-labelledby="hot-h">
+        <div class="section-head"><h2 id="hot-h">需要立即協助？</h2></div>
+        <div class="card">${(home.hotlines || []).map((h) => `
+          <div class="hotline"><div><strong>${esc(h.name)}</strong>${h.note ? `<div class="meta muted">${esc(h.note)}</div>` : ''}</div>
+          <a href="tel:${esc(h.number.replace(/[^0-9+]/g, ''))}">${esc(h.number)}</a></div>`).join('')}
+        </div>
+      </section>
+
+      <section class="section card" aria-labelledby="sub-h">
+        <h2 id="sub-h">電子報</h2>
+        <p class="muted">訂閱活動與篩檢時程。我們不會公開你的 Email。</p>
+        <form class="stack" data-form="subscribe">
+          <label>Email<input type="email" name="email" required autocomplete="email" placeholder="you@example.com"></label>
+          <button class="btn" type="submit">訂閱（需完成信箱確認）</button>
+        </form>
+      </section>`;
+  }
+
+  /* ---------- 頁面：最新消息 ---------- */
+  let newsFilter = { type: '', q: '' };
+  async function viewNews(seq) {
+    const types = [['', '全部'], ['announcement', '最新消息'], ['press', '新聞稿'], ['report', '活動報導']];
+    const { items } = await api.posts({ type: newsFilter.type, q: newsFilter.q });
+    if (seq !== renderSeq) return;
+    app.innerHTML = `
+      <div class="view-title"><h1>最新消息</h1></div>
+      <form class="stack" data-form="news-search" role="search" style="margin-bottom:8px">
+        <label class="sr-only" for="news-q">搜尋</label>
+        <input id="news-q" name="q" type="search" placeholder="搜尋標題或內容" value="${esc(newsFilter.q)}">
+      </form>
+      <div class="chips" role="group" aria-label="分類">
+        ${types.map(([v, t]) => `<button class="chip" data-action="newsType" data-value="${v}" aria-pressed="${newsFilter.type === v}">${t}</button>`).join('')}
+      </div>
+      <div class="card">
+        ${items.length ? `<ul class="list">${items.map((p) => `
+          <li><a href="#/news/${esc(p.id)}"><span class="tag">${esc(TYPE_TEXT[p.type] || p.type)}</span>
+          <div>${esc(p.title)}</div></a></li>`).join('')}</ul>` : empty('沒有符合條件的消息')}
+      </div>`;
+  }
+  handlers.click.newsType = (el) => { newsFilter.type = el.dataset.value; location.hash = '#/news'; render(); };
+  handlers.submit['news-search'] = (f) => { newsFilter.q = f.q.value.trim(); render(); };
+
+  async function viewPost(seq, id) {
+    const p = await api.post(id);
+    if (seq !== renderSeq) return;
+    app.innerHTML = `
+      <p><a href="#/news">← 回到最新消息</a></p>
+      <article class="card">
+        <span class="tag">${esc(TYPE_TEXT[p.type] || p.type)}</span>
+        <h1>${esc(p.title)}</h1>
+        ${p.body ? `<p>${esc(p.body)}</p>` : '<p class="muted">內文尚未提供（示範資料只含標題與原站連結）。</p>'}
+        ${p.source_href ? `<p class="muted">原站連結：${esc(p.source_href)}</p>` : ''}
+      </article>`;
+  }
+
+  /* ---------- 頁面：活動 ---------- */
+  let eventCat = '';
+  async function viewEvents(seq) {
+    const { items } = await api.events({ category: eventCat });
+    if (seq !== renderSeq) return;
+    const cats = [['', '全部'], ['testing', '篩檢'], ['peer_group', '互助團體'], ['talk', '講座']];
+    app.innerHTML = `
+      <div class="view-title"><h1>活動行事</h1></div>
+      <div class="chips" role="group" aria-label="活動分類">
+        ${cats.map(([v, t]) => `<button class="chip" data-action="eventCat" data-value="${v}" aria-pressed="${eventCat === v}">${t}</button>`).join('')}
+      </div>
+      ${items.length ? items.map((e) => `
+        <a class="card card-link" href="#/events/${esc(e.id)}">
+          <span class="tag">${esc(CATEGORY_TEXT[e.category] || '活動')}</span>
+          ${!isFuture(e.starts_at) ? '<span class="status">已結束</span>' : ''}
+          <h2 style="margin-top:6px">${esc(e.title)}</h2>
+          <div class="muted">${esc(fmtDay(e.starts_at))} ${esc(fmtTime(e.starts_at))}</div>
+          <div class="muted">${esc(e.location || '')}</div>
+          <div class="meta">名額 ${e.rsvp_count || 0} / ${e.capacity || '不限'}</div>
+        </a>`).join('') : empty('這個分類目前沒有活動')}`;
+  }
+  handlers.click.eventCat = (el) => { eventCat = el.dataset.value; render(); };
+
+  async function viewEvent(seq, id) {
+    const e = await api.event(id);
+    if (seq !== renderSeq) return;
+    const open = isFuture(e.starts_at);
+    const full = e.capacity > 0 && (e.rsvp_count || 0) >= e.capacity;
+    const ics = `data:text/calendar;charset=utf-8,${encodeURIComponent(toIcs(e))}`;
+    app.innerHTML = `
+      <p><a href="#/events">← 回到活動行事</a></p>
+      <article class="card">
+        <span class="tag">${esc(CATEGORY_TEXT[e.category] || '活動')}</span>
+        <h1 style="margin-top:6px">${esc(e.title)}</h1>
+        <p><strong>時間</strong>　${esc(fmtDay(e.starts_at))} ${esc(fmtTime(e.starts_at))}${e.ends_at ? ` – ${esc(fmtTime(e.ends_at))}` : ''}</p>
+        <p><strong>地點</strong>　${esc(e.location || '另行通知')}</p>
+        <p><strong>名額</strong>　${e.rsvp_count || 0} / ${e.capacity || '不限'}${full ? '（已額滿，報名將進入候補）' : ''}</p>
+        <p>${esc(e.summary || '')}</p>
+        <div class="row">
+          <a class="btn ghost" href="${ics}" download="event.ics">加入行事曆</a>
+        </div>
+      </article>
+      <section class="section card" aria-labelledby="rsvp-h">
+        <h2 id="rsvp-h">報名</h2>
+        ${!open ? '<div class="notice warn">活動已開始或結束，無法報名。</div>' : `
+        <form class="stack" data-form="rsvp" data-id="${esc(e.id)}">
+          <label>暱稱（可用假名）<input name="alias" required maxlength="30" autocomplete="off" placeholder="例如：小綠"></label>
+          <label>聯絡方式 <span class="hint">選填，僅用於活動提醒</span><input name="contact" maxlength="120" placeholder="手機或 Email"></label>
+          <button class="btn block" type="submit">${full ? '加入候補' : '確認報名'}</button>
+        </form>`}
+      </section>`;
+  }
+  handlers.submit.rsvp = async (f) => {
+    const btn = f.querySelector('button[type=submit]');
+    btn.disabled = true;
+    try {
+      const r = await api.rsvp(f.dataset.id, { alias: f.alias.value.trim(), contact: f.contact.value.trim() });
+      toast(r.status === 'waitlist' ? '已加入候補名單' : '報名成功');
+      render();
+    } catch (e) { toast(errMsg(e), 'err'); btn.disabled = false; }
+  };
+
+  function toIcs(e) {
+    const f = (iso) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//fengcheng-demo//ZH', 'BEGIN:VEVENT',
+      `UID:${e.id}@fengcheng-demo`, `DTSTAMP:${f(new Date().toISOString())}`,
+      `DTSTART:${f(e.starts_at)}`, `DTEND:${f(e.ends_at || e.starts_at)}`,
+      `SUMMARY:${e.title}`, `LOCATION:${e.location || ''}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  }
+
+  /* ---------- 頁面：篩檢預約 ---------- */
+  const booking = { locationId: null, date: null, slotId: null };
+
+  async function viewTesting(seq) {
+    const { items: locs } = await api.locations();
+    if (seq !== renderSeq) return;
+    if (!booking.locationId && locs.length) booking.locationId = locs[0].id;
+    // 只列出該地點「有可預約時段」的日期，避免使用者點到空白日期
+    const { items: allSlots } = await api.slots({ location_id: booking.locationId });
+    if (seq !== renderSeq) return;
+    const dateKeys = [...new Set(allSlots.map((s) => dayKey(new Date(s.starts_at))))].sort();
+    if (!dateKeys.includes(booking.date)) booking.date = dateKeys[0] || null;
+    const days = dateKeys.map((k) => new Date(`${k}T12:00:00+08:00`));
+    const { items: slots } = booking.date
+      ? await api.slots({ location_id: booking.locationId, date: booking.date })
+      : { items: [] };
+    if (seq !== renderSeq) return;
+    const step = booking.slotId ? 3 : (booking.date ? 2 : 1);
+    app.innerHTML = `
+      <div class="view-title"><h1>篩檢預約</h1><a href="#/testing/lookup">查詢或取消</a></div>
+      <ol class="steps" aria-label="預約進度">${[1, 2, 3].map((n) => `<li class="${n <= step ? 'on' : ''}"></li>`).join('')}</ol>
+      <div class="notice">預約<strong>不需實名</strong>，完成後會給你一組匿名代碼。請自行保存代碼，它是查詢與取消的唯一憑證。</div>
+
+      <section class="section card" aria-labelledby="loc-h">
+        <h2 id="loc-h">1. 選擇地點</h2>
+        <div class="chips" role="group" aria-label="地點">
+          ${locs.map((l) => `<button class="chip" data-action="bookLoc" data-id="${esc(l.id)}" aria-pressed="${booking.locationId === l.id}">${esc(l.name)}</button>`).join('')}
+        </div>
+        <p class="muted">${esc((locs.find((l) => l.id === booking.locationId) || {}).address || '')}</p>
+      </section>
+
+      <section class="section card" aria-labelledby="date-h">
+        <h2 id="date-h">2. 選擇日期</h2>
+        <div class="chips" role="group" aria-label="日期">
+          ${days.map((d) => {
+            const k = dayKey(d);
+            return `<button class="chip" data-action="bookDate" data-id="${k}" aria-pressed="${booking.date === k}">${esc(d.toLocaleDateString('zh-TW', { timeZone: TZ, month: 'numeric', day: 'numeric', weekday: 'short' }))}</button>`;
+          }).join('')}
+        </div>
+      </section>
+
+      <section class="section card" aria-labelledby="slot-h">
+        <h2 id="slot-h">3. 選擇時段</h2>
+        ${slots.length ? `<div class="slot-grid">${slots.map((s) => `
+          <button class="slot" data-action="bookSlot" data-id="${esc(s.id)}" aria-pressed="${booking.slotId === s.id}" ${s.available <= 0 ? 'disabled' : ''}>
+            ${esc(fmtTime(s.starts_at))}<small>${s.available > 0 ? `剩 ${s.available} 位` : '已額滿'}</small></button>`).join('')}</div>`
+          : empty('這一天沒有可預約的時段，請換日期或地點')}
+      </section>
+
+      ${booking.slotId ? `
+      <section class="section card" aria-labelledby="form-h">
+        <h2 id="form-h">4. 確認資料</h2>
+        <form class="stack" data-form="book">
+          <label>暱稱（選填）<input name="alias" maxlength="30" autocomplete="off" placeholder="可不填"></label>
+          <label>聯絡方式 <span class="hint">選填；只有勾選提醒才會使用</span><input name="contact" maxlength="120" placeholder="手機或 Email"></label>
+          <label class="checkbox"><input type="checkbox" name="consent_reminder"><span>我同意在預約前透過上述聯絡方式提醒我（可隨時取消）</span></label>
+          <label>備註（選填）<textarea name="note" maxlength="200" placeholder="例如：需要無障礙入口"></textarea></label>
+          <div class="notice warn">請勿填寫身分證字號或其他證件資料。</div>
+          <button class="btn block" type="submit">確認預約</button>
+        </form>
+      </section>` : ''}`;
+  }
+  handlers.click.bookLoc = (el) => { booking.locationId = el.dataset.id; booking.slotId = null; render(); };
+  handlers.click.bookDate = (el) => { booking.date = el.dataset.id; booking.slotId = null; render(); };
+  handlers.click.bookSlot = (el) => { booking.slotId = el.dataset.id; render(); };
+  handlers.submit.book = async (f) => {
+    const btn = f.querySelector('button[type=submit]');
+    btn.disabled = true;
+    try {
+      const appt = await api.book({
+        slot_id: booking.slotId,
+        alias: f.alias.value.trim(),
+        contact: f.contact.value.trim(),
+        consent_reminder: f.consent_reminder.checked,
+        note: f.note.value.trim(),
+      });
+      booking.slotId = null;
+      app.innerHTML = `
+        <div class="view-title"><h1>預約完成</h1></div>
+        <div class="card">
+          <p>請保存以下匿名代碼：</p>
+          <div class="code-box" aria-label="預約代碼">${esc(appt.code)}</div>
+          <p class="muted" style="margin-top:12px">${esc(appt.location ? appt.location.name : '')}　${esc(fmtDay(appt.starts_at))} ${esc(fmtTime(appt.starts_at))}</p>
+          <div class="notice ok">代碼不會顯示你的個人資料。可隨時到「查詢或取消」頁面查詢。</div>
+          <div class="row" style="margin-top:14px"><a class="btn" href="#/testing/lookup">查詢或取消預約</a><a class="btn ghost" href="#/">回首頁</a></div>
+        </div>`;
+    } catch (e) { toast(errMsg(e), 'err'); btn.disabled = false; }
+  };
+
+  let lookupResult = null;
+  async function viewLookup(seq) {
+    app.innerHTML = `
+      <p><a href="#/testing">← 回到篩檢預約</a></p>
+      <div class="view-title"><h1>查詢或取消預約</h1></div>
+      <form class="card stack" data-form="lookup">
+        <label>預約代碼<input name="code" required maxlength="20" autocomplete="off" placeholder="例如 A-XXXXXX" style="text-transform:uppercase"></label>
+        <button class="btn block" type="submit">查詢</button>
+      </form>
+      <div id="lookup-out" style="margin-top:12px">${lookupResult ? renderAppt(lookupResult) : ''}</div>`;
+    if (seq !== renderSeq) return;
+  }
+  function renderAppt(a) {
+    return `<div class="card">
+      <p><strong>代碼</strong>　<span class="code-box" style="display:inline-block;font-size:1.1rem;padding:4px 10px">${esc(a.code)}</span></p>
+      <p><strong>狀態</strong>　<span class="status ${a.status === 'booked' ? 'ok' : 'warn'}">${esc(STATUS_TEXT[a.status] || a.status)}</span></p>
+      <p><strong>地點</strong>　${esc(a.location ? a.location.name : '—')}</p>
+      <p><strong>時間</strong>　${esc(fmtDay(a.starts_at))} ${esc(fmtTime(a.starts_at))}</p>
+      ${a.status === 'booked' ? `<button class="btn danger block" data-action="cancelAppt" data-code="${esc(a.code)}">取消這筆預約</button>` : ''}
+    </div>`;
+  }
+  handlers.submit.lookup = async (f) => {
+    try {
+      lookupResult = await api.appointment(f.code.value.trim().toUpperCase());
+      $('#lookup-out').innerHTML = renderAppt(lookupResult);
+    } catch (e) { toast(errMsg(e), 'err'); }
+  };
+  handlers.click.cancelAppt = async (el) => {
+    if (!confirm('確定要取消這筆預約嗎？取消後名額會釋放給其他人。')) return;
+    try {
+      lookupResult = await api.cancelAppointment(el.dataset.code);
+      $('#lookup-out').innerHTML = renderAppt(lookupResult);
+      toast('已取消預約');
+    } catch (e) { toast(errMsg(e), 'err'); }
+  };
+
+  /* ---------- 頁面：匿名諮詢 ---------- */
+  async function viewConsult(seq) {
+    app.innerHTML = `
+      <div class="view-title"><h1>匿名諮詢</h1><a href="#/consult/track">用單號查進度</a></div>
+      <div class="notice">諮詢不需實名。請不要填寫身分證字號、病歷編號等身分資訊。緊急情況請直接撥打 <strong>1922</strong> 或 <strong>119</strong>。</div>
+      <form class="card stack" data-form="consult" style="margin-top:12px">
+        <label>主題
+          <select name="topic">${Object.entries(TOPIC_TEXT).map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>
+        </label>
+        <label>想問的內容<textarea name="message" required maxlength="2000" placeholder="盡量描述你的情況與想知道的事"></textarea></label>
+        <label>聯絡方式 <span class="hint">選填；不填也可以用單號查詢回覆</span><input name="contact" maxlength="120" placeholder="手機或 Email"></label>
+        <button class="btn block" type="submit">送出諮詢</button>
+      </form>
+      <div id="consult-out"></div>`;
+    if (seq !== renderSeq) return;
+  }
+  handlers.submit.consult = async (f) => {
+    const btn = f.querySelector('button[type=submit]');
+    btn.disabled = true;
+    try {
+      const r = await api.consult({ topic: f.topic.value, message: f.message.value.trim(), contact: f.contact.value.trim() });
+      f.hidden = true;
+      $('#consult-out').innerHTML = `<div class="card" style="margin-top:12px">
+        <h2>已收到你的諮詢</h2>
+        <p>請保存單號：</p>
+        <div class="code-box">${esc(r.ticket)}</div>
+        <p class="muted" style="margin-top:10px">之後可在「用單號查進度」頁面查看回覆。</p>
+        <a class="btn ghost" href="#/consult/track">前往查進度</a></div>`;
+    } catch (e) { toast(errMsg(e), 'err'); btn.disabled = false; }
+  };
+
+  async function viewTrack(seq) {
+    app.innerHTML = `
+      <p><a href="#/consult">← 回到匿名諮詢</a></p>
+      <div class="view-title"><h1>用單號查進度</h1></div>
+      <form class="card stack" data-form="track">
+        <label>諮詢單號<input name="ticket" required maxlength="20" autocomplete="off" placeholder="例如 C-XXXXXX"></label>
+        <button class="btn block" type="submit">查詢</button>
+      </form>
+      <div id="track-out" style="margin-top:12px"></div>`;
+    if (seq !== renderSeq) return;
+  }
+  handlers.submit.track = async (f) => {
+    try {
+      const c = await api.consultation(f.ticket.value.trim().toUpperCase());
+      $('#track-out').innerHTML = `<div class="card">
+        <p><strong>狀態</strong>　<span class="status">${esc(STATUS_TEXT[c.status] || c.status)}</span></p>
+        <p><strong>主題</strong>　${esc(TOPIC_TEXT[c.topic] || c.topic)}</p>
+        <h3>回覆</h3>
+        ${c.replies.length ? c.replies.map((r) => `<div class="notice" style="margin-bottom:8px">${esc(r.body)}<div class="meta">${esc(fmtDate(r.at))}</div></div>`).join('') : '<p class="muted">尚未回覆，我們會盡快處理。</p>'}
+      </div>`;
+    } catch (e) { toast(errMsg(e), 'err'); }
+  };
+
+  handlers.submit.subscribe = async (f) => {
+    const btn = f.querySelector('button[type=submit]');
+    btn.disabled = true;
+    try {
+      const r = await api.subscribe(f.email.value.trim());
+      toast(r.status === 'confirmed' ? '已訂閱，謝謝你' : '請至信箱點擊確認連結');
+      f.reset();
+    } catch (e) { toast(errMsg(e), 'err'); }
+    btn.disabled = false;
+  };
+
+  /* ---------- 頁面：義賣商店 ---------- */
+  async function viewStore(seq) {
+    const { items } = await api.products();
+    if (seq !== renderSeq) return;
+    const c = cart.get();
+    app.innerHTML = `
+      <div class="view-title"><h1>義賣小物</h1></div>
+      <p class="muted">所得將用於社群服務。商品數量有限，售完即止。</p>
+      <div class="grid grid-2">
+        ${items.map((p) => {
+          const inCart = (c.find((x) => x.product_id === p.id) || {}).qty || 0;
+          return `<article class="card product">
+            <div class="thumb" aria-hidden="true"></div>
+            <div>
+              <h3>${esc(p.name)}</h3>
+              <p class="muted" style="margin:0 0 6px">${esc(p.description || '')}</p>
+              <div class="row" style="justify-content:space-between">
+                <span class="price">${money(p.price)}</span>
+                ${p.stock > 0
+                  ? `<button class="btn" style="min-height:40px" data-action="addCart" data-id="${esc(p.id)}" data-max="${p.stock}">加入購物車${inCart ? `（${inCart}）` : ''}</button>`
+                  : '<span class="status warn">已售完</span>'}
+              </div>
+            </div>
+          </article>`;
+        }).join('')}
+      </div>`;
+    renderCartBar();
+  }
+  handlers.click.addCart = (el) => {
+    const id = el.dataset.id;
+    const max = Number(el.dataset.max);
+    const items = cart.get();
+    const line = items.find((x) => x.product_id === id);
+    if (line) { if (line.qty >= Math.min(10, max)) return toast('已達可購買上限', 'err'); line.qty += 1; }
+    else items.push({ product_id: id, qty: 1 });
+    cart.set(items);
+    toast('已加入購物車');
+    render();
+  };
+
+  function renderCartBar() {
+    let bar = $('#cart-bar');
+    const items = cart.get();
+    const count = items.reduce((a, b) => a + b.qty, 0);
+    if (!count) { if (bar) bar.remove(); return; }
+    if (!bar) { bar = document.createElement('div'); bar.id = 'cart-bar'; bar.className = 'cart-bar'; document.body.appendChild(bar); }
+    bar.innerHTML = `<span>購物車 ${count} 件</span><button data-action="openCart">結帳</button>`;
+  }
+
+  handlers.click.openCart = () => {
+    const items = cart.get();
+    if (!items.length) return;
+    const dialog = document.createElement('div');
+    dialog.className = 'dialog-backdrop';
+    dialog.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cart-h">
+      <div class="row" style="justify-content:space-between"><h2 id="cart-h">購物車</h2><button class="btn ghost" data-close>關閉</button></div>
+      <ul class="list" id="cart-lines"></ul>
+      <form class="stack" data-form="order" style="margin-top:12px">
+        <label>聯絡方式<input name="contact" required maxlength="120" placeholder="手機或 Email"></label>
+        <label>取貨方式<select name="pickup"><option value="pickup">現場自取</option><option value="delivery">郵寄（另計運費）</option></select></label>
+        <label>備註<textarea name="note" maxlength="300" placeholder="例如：希望週末取貨"></textarea></label>
+        <button class="btn block" type="submit">送出訂單</button>
+      </form></div>`;
+    document.body.appendChild(dialog);
+    const ul = dialog.querySelector('#cart-lines');
+    api.products().then(({ items: products }) => {
+      const byId = Object.fromEntries(products.map((p) => [p.id, p]));
+      let total = 0;
+      ul.innerHTML = items.map((l) => {
+        const p = byId[l.product_id] || { name: l.product_id, price: 0 };
+        total += p.price * l.qty;
+        return `<li><div class="row" style="justify-content:space-between;padding:8px 0"><span>${esc(p.name)} × ${l.qty}</span><strong>${money(p.price * l.qty)}</strong></div></li>`;
+      }).join('') + `<li><div class="row" style="justify-content:flex-end;padding:8px 0"><strong>合計 ${money(total)}</strong></div></li>`;
+    });
+    dialog.addEventListener('click', (e) => { if (e.target === dialog || e.target.dataset.close !== undefined) dialog.remove(); });
+    dialog._submit = async (f) => {
+      const btn = f.querySelector('button[type=submit]');
+      btn.disabled = true;
+      try {
+        const r = await api.order({ items: cart.get(), contact: f.contact.value.trim(), pickup: f.pickup.value, note: f.note.value.trim() });
+        cart.set([]);
+        dialog.remove();
+        toast(`訂單已送出：${r.order_no}`);
+        render();
+      } catch (e) { toast(errMsg(e), 'err'); btn.disabled = false; }
+    };
+    dialog.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); dialog._submit(e.target); });
+  };
+
+  /* ---------- 頁面：互助團體 ---------- */
+  async function viewGroups(seq) {
+    const { items } = await api.groups();
+    if (seq !== renderSeq) return;
+    app.innerHTML = `
+      <div class="view-title"><h1>互助團體</h1></div>
+      <p class="muted">團體由經過培訓的志工帶領。報名後我們會透過你留下的方式與你聯絡。</p>
+      ${items.map((g) => `
+        <article class="card" style="margin-bottom:12px">
+          <h2>${esc(g.name)}</h2>
+          <p class="muted" style="margin:0">${esc(g.schedule || '')}　${esc(g.format || '')}</p>
+          <p>${esc(g.description || '')}</p>
+          <div class="meta">已報名 ${g.signup_count || 0} / ${g.capacity || '不限'}</div>
+          <details style="margin-top:10px"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--c-primary)">報名這個團體</summary>
+            <form class="stack" data-form="signup" data-id="${esc(g.id)}" style="margin-top:8px">
+              <label>暱稱<input name="alias" required maxlength="30" autocomplete="off"></label>
+              <label>聯絡方式 <span class="hint">選填</span><input name="contact" maxlength="120"></label>
+              <button class="btn block" type="submit">送出報名</button>
+            </form>
+          </details>
+        </article>`).join('') || empty('目前沒有團體')}`;
+  }
+  handlers.submit.signup = async (f) => {
+    try {
+      const r = await api.signup(f.dataset.id, { alias: f.alias.value.trim(), contact: f.contact.value.trim() });
+      toast(r.status === 'waitlist' ? '已加入候補' : '已送出報名，我們會與你聯絡');
+      f.reset();
+    } catch (e) { toast(errMsg(e), 'err'); }
+  };
+
+  /* ---------- 頁面：外展地點 ---------- */
+  async function viewOutreach(seq) {
+    const months = ['2026-12', '2026-11', '2026-09'];
+    const month = (location.hash.split('?')[1] || '').replace('m=', '') || months[0];
+    const { items } = await api.outreach(month);
+    if (seq !== renderSeq) return;
+    app.innerHTML = `
+      <div class="view-title"><h1>外展與篩檢地點</h1></div>
+      <div class="notice warn">以下為<strong>示範資料</strong>，並非真實場次。實際時程請以官方公告為準。</div>
+      <div class="chips" role="group" aria-label="月份" style="margin-top:12px">
+        ${months.map((m) => `<button class="chip" data-action="outreachMonth" data-value="${m}" aria-pressed="${m === month}">${m.replace('-', ' 年 ')} 月</button>`).join('')}
+      </div>
+      <div class="card">${items.length ? `<ul class="list">${items.map((o) => `
+        <li><div><span class="tag">${esc(o.region)}</span><strong>${esc(o.location)}</strong></div>
+        <div class="meta">${esc((o.dates || []).join('、'))} ${o.note ? `· ${esc(o.note)}` : ''}</div></li>`).join('')}</ul>` : empty('這個月份沒有示範場次')}</div>`;
+  }
+  handlers.click.outreachMonth = (el) => { location.hash = `#/outreach?m=${el.dataset.value}`; };
+
+  /* ---------- 頁面：衛教資源 ---------- */
+  let resQ = '';
+  async function viewResources(seq) {
+    const { items } = await api.resources({ q: resQ });
+    if (seq !== renderSeq) return;
+    const tags = [...new Set(items.flatMap((r) => r.tags || []))];
+    app.innerHTML = `
+      <div class="view-title"><h1>健康資源</h1></div>
+      <form class="stack" data-form="res-search" role="search">
+        <label class="sr-only" for="res-q">搜尋資源</label>
+        <input id="res-q" type="search" name="q" value="${esc(resQ)}" placeholder="搜尋主題，例如：篩檢、家庭">
+      </form>
+      <p class="muted" style="margin:10px 0 0">${tags.map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</p>
+      <div style="margin-top:12px">${items.length ? items.map((r) => `
+        <a class="card card-link" href="#/resources/${esc(r.id)}">
+          <h2>${esc(r.title)}</h2>
+          <p class="muted" style="margin:0">${esc(r.summary || '')}</p>
+          <div class="meta">約 ${r.reading_minutes} 分鐘閱讀</div>
+        </a>`).join('') : empty('找不到符合的資源')}</div>`;
+  }
+  handlers.submit['res-search'] = (f) => { resQ = f.q.value.trim(); render(); };
+
+  async function viewResource(seq, id) {
+    const r = await api.resource(id);
+    if (seq !== renderSeq) return;
+    app.innerHTML = `<p><a href="#/resources">← 回到健康資源</a></p>
+      <article class="card"><h1>${esc(r.title)}</h1>
+      <p class="muted">約 ${r.reading_minutes} 分鐘閱讀</p>
+      <p>${esc(r.body || r.summary || '')}</p>
+      <div class="notice">本內容為一般性資訊，不能取代醫師診療。</div></article>`;
+  }
+
+  /* ---------- 頁面：友善連結 ---------- */
+  async function viewLinks(seq) {
+    const { items } = await api.links();
+    if (seq !== renderSeq) return;
+    app.innerHTML = `
+      <div class="view-title"><h1>友善連結</h1></div>
+      <div class="card">
+        <ul class="list">${items.map((l) => `<li>${l.href
+          ? `<a href="${esc(l.href)}" target="_blank" rel="noopener noreferrer">${esc(l.name)}</a>`
+          : `<div style="padding:14px 4px">${esc(l.name)}</div>`}</li>`).join('')}</ul>
+      </div>`;
+  }
+
+  /* ---------- 頁面：更多 / 聯絡 / 設定 / 關於 ---------- */
+  function viewMore() {
+    app.innerHTML = `
+      <div class="view-title"><h1>更多</h1></div>
+      <div class="grid grid-2">
+        <a class="action-tile" href="#/news"><span class="ico">📰</span><strong>最新消息</strong></a>
+        <a class="action-tile" href="#/resources"><span class="ico">📚</span><strong>健康資源</strong></a>
+        <a class="action-tile" href="#/groups"><span class="ico">🤝</span><strong>互助團體</strong></a>
+        <a class="action-tile" href="#/outreach"><span class="ico">📍</span><strong>外展地點</strong></a>
+        <a class="action-tile" href="#/links"><span class="ico">🔗</span><strong>友善連結</strong></a>
+        <a class="action-tile" href="#/contact"><span class="ico">✉️</span><strong>聯絡我們</strong></a>
+        <a class="action-tile" href="#/settings"><span class="ico">⚙️</span><strong>閱讀設定</strong></a>
+        <a class="action-tile" href="#/about"><span class="ico">ℹ️</span><strong>關於本站</strong></a>
+      </div>`;
+  }
+
+  async function viewContact(seq) {
+    app.innerHTML = `
+      <p><a href="#/more">← 回到更多</a></p>
+      <div class="view-title"><h1>聯絡我們</h1></div>
+      <form class="card stack" data-form="contact">
+        <label>稱呼 <span class="hint">選填</span><input name="name" maxlength="50"></label>
+        <label>Email <span class="hint">選填，若希望我們回覆</span><input type="email" name="email" maxlength="120"></label>
+        <label>訊息<textarea name="message" required maxlength="2000"></textarea></label>
+        <button class="btn block" type="submit">送出</button>
+      </form>`;
+    if (seq !== renderSeq) return;
+  }
+  handlers.submit.contact = async (f) => {
+    try {
+      await api.contact({ name: f.name.value.trim(), email: f.email.value.trim(), message: f.message.value.trim() });
+      f.reset();
+      toast('已收到您的訊息，謝謝你');
+    } catch (e) { toast(errMsg(e), 'err'); }
+  };
+
+  function viewSettings() {
+    const seg = (key, options) => `<div class="seg" role="group" aria-label="${esc(key)}">${options.map(([v, t]) =>
+      `<button data-action="setting" data-key="${key}" data-value="${v}" aria-pressed="${String(settings[key]) === String(v)}">${t}</button>`).join('')}</div>`;
+    app.innerHTML = `
+      <div class="view-title"><h1>閱讀設定</h1></div>
+      <div class="card">
+        <div class="settings-row"><div><strong>字級</strong><div class="muted">讓文字更容易閱讀</div></div>
+          ${seg('fontScale', [[0.9, '小'], [1, '標準'], [1.15, '大'], [1.3, '特大']])}</div>
+        <div class="settings-row"><div><strong>外觀</strong><div class="muted">預設跟隨系統</div></div>
+          ${seg('theme', [['system', '系統'], ['light', '淺色'], ['dark', '深色']])}</div>
+        <div class="settings-row"><div><strong>高對比</strong><div class="muted">加強文字與框線</div></div>
+          ${seg('contrast', [[false, '關'], [true, '開']])}</div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <h2>資料來源</h2>
+        <p class="muted">${api.mode === 'mock' ? 'Maeve 示範資料層（純展示，寫入內容只保存在這台裝置）。' : '已連線到後端 API。'}</p>
+        ${api.mode === 'mock' ? '<button class="btn ghost" data-action="resetDemo">重設示範資料</button>' : ''}
+      </div>`;
+  }
+  handlers.click.setting = (el) => {
+    const { key, value } = el.dataset;
+    settings[key] = key === 'fontScale' ? Number(value) : key === 'contrast' ? value === 'true' : value;
+    saveSettings();
+    render();
+  };
+  handlers.click.resetDemo = async () => {
+    if (!confirm('確定要清除這台裝置上的示範寫入資料嗎？')) return;
+    await api.reset();
+    toast('已重設示範資料');
+    render();
+  };
+
+  function viewAbout() {
+    const footer = (site && site.footer) || {};
+    app.innerHTML = `
+      <div class="view-title"><h1>關於本站</h1></div>
+      <div class="card">
+        <p><strong>這是一個改版示範</strong>，不是官方網站。</p>
+        <p>內容來源為原站首頁快照（擷取日期 ${esc((site && site.demo_captured_at) || '—')}）。新功能與活動、地點、商品等資料皆為虛構示範，不代表真實服務。</p>
+        <p>原站：<a href="${esc((site && site.demo_source) || 'https://www.gisneyland.org/')}" target="_blank" rel="noopener noreferrer">${esc((site && site.demo_source) || 'https://www.gisneyland.org/')}</a></p>
+        <p class="muted">${esc(footer.copyright_line || '')}</p>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <h2>隱私承諾（示範設計）</h2>
+        <ul>
+          <li>預約、諮詢、報名皆可使用暱稱或代碼，不需實名。</li>
+          <li>聯絡方式為選填，只用於你同意的提醒或回覆。</li>
+          <li>不會在公開頁面顯示你的聯絡方式或預約內容。</li>
+          <li>提供「快速離開」按鈕，一鍵離開本站。</li>
+        </ul>
+      </div>`;
+  }
+
+  /* ---------- 路由 ---------- */
+  const ROUTES = [
+    [/^\/?$/, viewHome, 'home'],
+    [/^\/news$/, viewNews, 'more'],
+    [/^\/news\/([^/]+)$/, viewPost, 'more'],
+    [/^\/events$/, viewEvents, 'events'],
+    [/^\/events\/([^/]+)$/, viewEvent, 'events'],
+    [/^\/testing$/, viewTesting, 'testing'],
+    [/^\/testing\/lookup$/, viewLookup, 'testing'],
+    [/^\/consult$/, viewConsult, 'consult'],
+    [/^\/consult\/track$/, viewTrack, 'consult'],
+    [/^\/store$/, viewStore, 'more'],
+    [/^\/groups$/, viewGroups, 'more'],
+    [/^\/outreach$/, viewOutreach, 'more'],
+    [/^\/resources$/, viewResources, 'more'],
+    [/^\/resources\/([^/]+)$/, viewResource, 'more'],
+    [/^\/links$/, viewLinks, 'more'],
+    [/^\/more$/, (seq) => viewMore(seq), 'more'],
+    [/^\/contact$/, viewContact, 'more'],
+    [/^\/settings$/, (seq) => viewSettings(seq), 'more'],
+    [/^\/about$/, (seq) => viewAbout(seq), 'more'],
+  ];
+
+  function currentPath() {
+    const raw = (location.hash || '#/').replace(/^#/, '');
+    return raw.split('?')[0] || '/';
+  }
+
+  function setActiveTab(section) {
+    document.querySelectorAll('.tabbar a').forEach((a) => {
+      if (a.dataset.section === section) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+  }
+
+  async function render() {
+    const seq = ++renderSeq;
+    const path = currentPath();
+    const route = ROUTES.find(([re]) => re.test(path));
+    if (!route) {
+      app.innerHTML = `<div class="empty">找不到這個頁面。<br><a href="#/">回首頁</a></div>`;
+      setActiveTab('home');
+      return;
+    }
+    setActiveTab(route[2]);
+    app.innerHTML = skeleton(4);
+    const params = path.match(route[0]).slice(1);
+    try {
+      await route[1](seq, ...params);
+    } catch (e) {
+      if (seq !== renderSeq) return;
+      app.innerHTML = `<div class="notice err">載入失敗：${esc(e.message || '請稍後再試')}</div>`;
+    }
+    if (seq === renderSeq) window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+  }
+
+  /* ---------- 啟動 ---------- */
+  async function boot() {
+    const mode = cfg.apiMode === 'remote' ? 'remote' : 'mock';
+    api = mode === 'remote' ? createRemoteClient(cfg.apiBase) : await createMaeveMock();
+    try { site = await api.site(); } catch (e) { site = {}; }
+    // 頁首使用中性的示範名稱，不直接沿用原單位的官方名稱與標誌
+    const name = cfg.siteName || '風城部屋（改版示範）';
+    $('#brand-name').textContent = name;
+    $('#demo-badge').hidden = mode !== 'mock';
+    document.title = name;
+    window.addEventListener('hashchange', render);
+    renderCartBar();
+    render();
+  }
+
+  boot().catch((e) => {
+    app.innerHTML = `<div class="notice err">無法啟動：${esc(e.message)}<br>請確認 data/demo 與 js/config.js 設定。</div>`;
+  });
+})();
