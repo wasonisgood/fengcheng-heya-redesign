@@ -351,6 +351,7 @@
         <div class="card">
           <p>請保存以下匿名代碼：</p>
           <div class="code-box" aria-label="預約代碼">${esc(appt.code)}</div>
+          <p class="row" style="margin-top:8px"><button class="mini" type="button" data-action="copyText" data-value="${esc(appt.code)}">複製代碼</button></p>
           <p class="muted" style="margin-top:12px">${esc(appt.location ? appt.location.name : '')}　${esc(fmtDay(appt.starts_at))} ${esc(fmtTime(appt.starts_at))}</p>
           <div class="notice ok">代碼不會顯示你的個人資料。可隨時到「查詢或取消」頁面查詢。</div>
           <div class="row" style="margin-top:14px"><a class="btn" href="#/testing/lookup">查詢或取消預約</a><a class="btn ghost" href="#/">回首頁</a></div>
@@ -420,6 +421,7 @@
         <h2>已收到你的諮詢</h2>
         <p>請保存單號：</p>
         <div class="code-box">${esc(r.ticket)}</div>
+        <p class="row" style="margin-top:8px"><button class="mini" type="button" data-action="copyText" data-value="${esc(r.ticket)}">複製單號</button></p>
         <p class="muted" style="margin-top:10px">之後可在「用單號查進度」頁面查看回覆。</p>
         <a class="btn ghost" href="#/consult/track">前往查進度</a></div>`;
     } catch (e) { toast(errMsg(e), 'err'); btn.disabled = false; }
@@ -505,7 +507,7 @@
     const count = items.reduce((a, b) => a + b.qty, 0);
     if (!count) { if (bar) bar.remove(); return; }
     if (!bar) { bar = document.createElement('div'); bar.id = 'cart-bar'; bar.className = 'cart-bar'; document.body.appendChild(bar); }
-    bar.innerHTML = `<span>購物車 ${count} 件</span><button data-action="openCart">結帳</button>`;
+    bar.innerHTML = `<span>購物車 ${count} 件</span><button class="btn" data-action="openCart">結帳</button>`;
   }
 
   handlers.click.openCart = () => {
@@ -650,6 +652,7 @@
       ['#/outreach', '外展地點', '依月份查看外展時程'],
       ['#/store', '義賣小物', '線上選購，現場或郵寄取貨'],
       ['#/links', '友善連結', '夥伴單位'],
+      ['#/help', '問與答', '依關鍵字回答，不是真人'],
       ['#/contact', '聯絡我們', '留下訊息，我們會回覆'],
       ['#/settings', '閱讀設定', '字級、外觀與高對比'],
       ['#/about', '關於本站', '隱私承諾、來源與版權'],
@@ -736,23 +739,141 @@
   }
 
   /* ---------- 路由 ---------- */
+  /* ---------- 全站搜尋（瀏覽器內建索引，不送出查詢） ---------- */
+  let searchIndex = null;
+  async function buildSearchIndex() {
+    if (searchIndex) return searchIndex;
+    const [posts, events, products, resources] = await Promise.all([
+      api.posts({}), api.events({}), api.products(), api.resources({}),
+    ]);
+    searchIndex = [
+      ...(posts.items || []).map((p) => ({ t: p.title, h: `#/news/${p.id}`, k: '快訊' })),
+      ...(events.items || []).map((e) => ({ t: e.title, h: `#/events/${e.id}`, k: '活動' })),
+      ...(products.items || []).map((p) => ({ t: p.name, h: '#/store', k: '義賣' })),
+      ...(resources.items || []).map((r) => ({ t: r.title || r.name, h: `#/resources/${r.id}`, k: '專欄' })),
+    ];
+    return searchIndex;
+  }
+
+  handlers.click.openSearch = () => {
+    const wrap = document.createElement('div');
+    wrap.className = 'dialog-backdrop';
+    wrap.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="search-h">
+      <div class="row" style="justify-content:space-between"><h2 id="search-h">搜尋</h2><button class="btn ghost small" data-close type="button">關閉</button></div>
+      <label class="sr-only" for="search-q">搜尋關鍵字</label>
+      <input id="search-q" type="search" data-input="search" placeholder="輸入關鍵字，例如：篩檢、講座、義賣" autocomplete="off">
+      <ul class="list" id="search-results" style="margin-top:12px"></ul>
+      <p class="fine muted">搜尋在你的瀏覽器內完成，不會送出你輸入的文字。按 Esc 關閉。</p>
+    </div>`;
+    document.body.appendChild(wrap);
+    wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.dataset.close !== undefined) wrap.remove(); });
+    wrap.addEventListener('keydown', (e) => { if (e.key === 'Escape') wrap.remove(); });
+    wrap.querySelector('#search-q').focus();
+  };
+
+  handlers.input.search = async (el) => {
+    const out = el.closest('.sheet').querySelector('#search-results');
+    const q = el.value.trim().toLowerCase();
+    if (!q) { out.innerHTML = ''; return; }
+    const idx = await buildSearchIndex();
+    const hits = idx.filter((x) => String(x.t || '').toLowerCase().includes(q)).slice(0, 20);
+    out.innerHTML = hits.length
+      ? hits.map((x) => `<li><a href="${esc(x.h)}" data-close-search><span class="tag">${esc(x.k)}</span> ${esc(x.t)}</a></li>`).join('')
+      : '<li><span class="muted">找不到相符的內容，可以換個關鍵字試試。</span></li>';
+  };
+
+  document.addEventListener('keydown', (e) => {
+    const typing = /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '');
+    if (e.key === '/' && !typing && !document.querySelector('.dialog-backdrop')) {
+      e.preventDefault();
+      handlers.click.openSearch();
+    }
+  });
+  document.addEventListener('click', (e) => {
+    if (e.target.dataset && e.target.dataset.closeSearch !== undefined) {
+      const bd = e.target.closest('.dialog-backdrop');
+      if (bd) bd.remove();
+    }
+  });
+
+  /* ---------- 複製代碼 ---------- */
+  handlers.click.copyText = async (el) => {
+    try {
+      await navigator.clipboard.writeText(el.dataset.value);
+      toast('已複製，請妥善保存');
+    } catch (e) {
+      toast('無法自動複製，請手動抄下代碼', 'err');
+    }
+  };
+
+  /* ---------- 問與答小幫手（關鍵字比對，非語言模型，不保存對話） ---------- */
+  const FAQ = [
+    { q: ['篩檢', '預約', '怎麼'], a: '到「篩檢」頁選擇地點與日期，選好時段後會取得一組匿名預約代碼。請抄下代碼，之後可在「查詢預約」輸入。', link: '#/testing', label: '前往篩檢預約' },
+    { q: ['取消', '改期'], a: '在「查詢預約」輸入預約代碼即可取消。若需要改期，請先取消，再重新預約。', link: '#/testing/lookup', label: '查詢預約' },
+    { q: ['匿名', '實名', '身分證', '個資', '隱私'], a: '本站不要求身分證字號，公開頁面也不顯示你的聯絡方式。預約代碼與諮詢單號都是系統隨機產生。', link: '#/about', label: '隱私權保護' },
+    { q: ['諮詢', '回覆', '追蹤', '單號'], a: '到「匿名諮詢」送出問題後會取得單號，之後可在「追蹤諮詢」輸入單號查看回覆。', link: '#/consult', label: '匿名諮詢' },
+    { q: ['活動', '報名', '候補', '講座'], a: '活動頁可直接報名。名額已滿時會進入候補名單，有空位時會通知你。', link: '#/events', label: '活動行事' },
+    { q: ['義賣', '購買', '取貨', '運費', '小物'], a: '義賣小物可線上選購，選擇現場自取或郵寄。郵寄運費另計。', link: '#/store', label: '友善店家' },
+  ];
+  const CRISIS_WORDS = /自殺|不想活|輕生|傷害自己|想死|自傷|活不下去/;
+  const CRISIS_TEXT = '如果你現在有立即的危險，請立刻撥打 119。想找人談談，可以撥打 1925（安心專線）或 1980（張老師）。你不需要一個人撐著。';
+
+  function answerHelp(text) {
+    const t = String(text || '').trim();
+    if (!t) return { a: '請輸入你想問的問題。' };
+    if (CRISIS_WORDS.test(t)) return { a: CRISIS_TEXT, crisis: true };
+    let best = null;
+    let bestScore = 0;
+    for (const item of FAQ) {
+      const score = item.q.filter((k) => t.includes(k)).length;
+      if (score > bestScore) { best = item; bestScore = score; }
+    }
+    if (best) return { a: best.a, link: best.link, label: best.label };
+    return { a: '我找不到相符的答案。你可以換個說法，或到「聯絡我們」留下問題，由工作人員回覆。這個小幫手不是真人，也不提供醫療判斷。' };
+  }
+
+  let helpResult = null;
+  function viewHelp() {
+    const r = helpResult;
+    app.innerHTML = `
+      <div class="view-title"><h1>問與答</h1></div>
+      <p class="muted">這是依關鍵字回答的小幫手，不是真人，也不是語言模型。問題與回答都只在你的瀏覽器內處理，不會傳送或保存。</p>
+      <form class="stack" data-form="help" style="margin:18px 0">
+        <label>你想問什麼？<input name="q" maxlength="200" placeholder="例如：怎麼取消預約？" autocomplete="off"></label>
+        <div><button class="btn" type="submit">詢問</button></div>
+      </form>
+      <div id="help-answer" aria-live="polite">${r ? `
+        <div class="notice ${r.crisis ? 'err' : ''}">${esc(r.a)}</div>
+        ${r.link ? `<p><a class="btn ghost" href="${esc(r.link)}">${esc(r.label)}</a></p>` : ''}` : ''}
+      </div>
+      <section class="section" style="margin-top:24px">
+        <div class="section-head"><h2>常見問題</h2></div>
+        <ul class="list">${FAQ.map((f) => `<li><a href="${esc(f.link)}">${esc(f.q[0])}：${esc(f.a)}</a></li>`).join('')}</ul>
+      </section>`;
+  }
+  handlers.submit.help = (f) => {
+    helpResult = answerHelp(f.q.value);
+    viewHelp();
+  };
+
   const ROUTES = [
     [/^\/?$/, viewHome, 'home'],
-    [/^\/news$/, viewNews, 'more'],
-    [/^\/news\/([^/]+)$/, viewPost, 'more'],
+    [/^\/news$/, viewNews, 'news'],
+    [/^\/news\/([^/]+)$/, viewPost, 'news'],
     [/^\/events$/, viewEvents, 'events'],
     [/^\/events\/([^/]+)$/, viewEvent, 'events'],
     [/^\/testing$/, viewTesting, 'testing'],
     [/^\/testing\/lookup$/, viewLookup, 'testing'],
     [/^\/consult$/, viewConsult, 'consult'],
     [/^\/consult\/track$/, viewTrack, 'consult'],
-    [/^\/store$/, viewStore, 'more'],
+    [/^\/store$/, viewStore, 'store'],
     [/^\/groups$/, viewGroups, 'more'],
     [/^\/outreach$/, viewOutreach, 'more'],
-    [/^\/resources$/, viewResources, 'more'],
-    [/^\/resources\/([^/]+)$/, viewResource, 'more'],
+    [/^\/resources$/, viewResources, 'resources'],
+    [/^\/resources\/([^/]+)$/, viewResource, 'resources'],
     [/^\/links$/, viewLinks, 'more'],
     [/^\/more$/, (seq) => viewMore(seq), 'more'],
+    [/^\/help$/, () => viewHelp(), 'more'],
     [/^\/contact$/, viewContact, 'more'],
     [/^\/settings$/, (seq) => viewSettings(seq), 'more'],
     [/^\/about$/, (seq) => viewAbout(seq), 'more'],

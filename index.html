@@ -9,7 +9,7 @@
   <title>風城部屋改版示範</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="css/styles.css?v=12">
+  <link rel="stylesheet" href="css/styles.css?v=13">
 </head>
 <body>
   <a class="skip-link" href="#app">跳到主要內容</a>
@@ -21,6 +21,7 @@
         <span>HSINCHU</span>
       </a>
       <div class="topbar-actions">
+        <button class="icon-btn" type="button" data-action="openSearch" aria-label="搜尋（快捷鍵 /）">搜尋</button>
         <span class="demo-badge" id="demo-badge" hidden>示範</span>
         <button class="quick-exit" type="button" data-action="quickExit" aria-label="快速離開本站">快速離開</button>
       </div>
@@ -32,6 +33,7 @@
       <a href="#/events" data-section="events">活動行事</a>
       <a href="#/resources" data-section="resources">部屋專欄</a>
       <a href="#/store" data-section="store">友善店家</a>
+      <a href="#/more" data-section="more">更多</a>
     </nav>
   </header>
 
@@ -51,10 +53,10 @@
     <p class="colophon">竹 · 風 · 房</p>
   </footer>
 
-  <script src="js/config.js?v=12"></script>
-  <script src="js/api.js?v=12"></script>
-  <script src="js/maeve-mock.js?v=12"></script>
-  <script src="js/app.js?v=12"></script>
+  <script src="js/config.js?v=13"></script>
+  <script src="js/api.js?v=13"></script>
+  <script src="js/maeve-mock.js?v=13"></script>
+  <script src="js/app.js?v=13"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('sw.js').catch(function () {});
