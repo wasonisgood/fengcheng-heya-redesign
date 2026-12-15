@@ -1,0 +1,74 @@
+{
+  "_meta": {
+    "description": "新功能示範資料。全部為虛構內容，僅用於展示 UI 與 API 流程，不代表任何真實場次、地點、價格或服務承諾。",
+    "is_fictional": true,
+    "captured_at": "2026-12-15"
+  },
+  "events": [
+    {
+      "id": "evt-1201",
+      "title": "【示範】12 月篩檢日：匿名快速篩檢開放報名",
+      "category": "testing",
+      "starts_at": "2026-12-20T14:00:00+08:00",
+      "ends_at": "2026-12-20T18:00:00+08:00",
+      "location": "新竹市東區（示範地點）",
+      "capacity": 30,
+      "rsvp_count": 12,
+      "summary": "示範用活動卡片：展示活動詳情、名額與加入行事曆。"
+    },
+    {
+      "id": "evt-1202",
+      "title": "【示範】藥愛自助互助團體 聚會",
+      "category": "peer_group",
+      "starts_at": "2026-12-27T19:30:00+08:00",
+      "ends_at": "2026-12-27T21:00:00+08:00",
+      "location": "線上（示範）",
+      "capacity": 20,
+      "rsvp_count": 5,
+      "summary": "示範用：互助團體聚會與報名流程。"
+    },
+    {
+      "id": "evt-1203",
+      "title": "【示範】跨年健康講座",
+      "category": "talk",
+      "starts_at": "2026-12-31T15:00:00+08:00",
+      "ends_at": "2026-12-31T16:30:00+08:00",
+      "location": "社區活動中心（示範）",
+      "capacity": 50,
+      "rsvp_count": 18,
+      "summary": "示範用：一般講座的報名與提醒。"
+    }
+  ],
+  "testing_locations": [
+    { "id": "loc-hc", "name": "新竹市站（示範）", "address": "新竹市（示範地址）", "accessible": true },
+    { "id": "loc-tyn", "name": "桃園外展點（示範）", "address": "桃園市（示範地址）", "accessible": true },
+    { "id": "loc-mli", "name": "苗栗外展點（示範）", "address": "苗栗縣（示範地址）", "accessible": false }
+  ],
+  "testing_slots": [
+    { "id": "slot-1", "location_id": "loc-hc", "starts_at": "2026-12-21T10:00:00+08:00", "capacity": 4, "booked": 1 },
+    { "id": "slot-2", "location_id": "loc-hc", "starts_at": "2026-12-21T14:00:00+08:00", "capacity": 4, "booked": 0 },
+    { "id": "slot-3", "location_id": "loc-hc", "starts_at": "2026-12-21T19:00:00+08:00", "capacity": 3, "booked": 3 },
+    { "id": "slot-4", "location_id": "loc-tyn", "starts_at": "2026-12-23T13:00:00+08:00", "capacity": 4, "booked": 2 },
+    { "id": "slot-5", "location_id": "loc-tyn", "starts_at": "2026-12-23T16:00:00+08:00", "capacity": 4, "booked": 0 },
+    { "id": "slot-6", "location_id": "loc-mli", "starts_at": "2026-12-28T10:00:00+08:00", "capacity": 3, "booked": 0 }
+  ],
+  "outreach": [
+    { "id": "out-1", "month": "2026-12", "region": "桃園", "location": "桃園外展點（示範）", "dates": ["12/23"], "note": "示範資料" },
+    { "id": "out-2", "month": "2026-12", "region": "新竹", "location": "新竹市站（示範）", "dates": ["12/21"], "note": "示範資料" },
+    { "id": "out-3", "month": "2026-12", "region": "苗栗", "location": "苗栗外展點（示範）", "dates": ["12/28"], "note": "示範資料" }
+  ],
+  "products": [
+    { "id": "prd-1", "name": "【示範】彩虹手作貼紙組", "price": 150, "stock": 30, "image": null, "description": "示範商品：義賣小物卡片。" },
+    { "id": "prd-2", "name": "【示範】手繪明信片（一組五張）", "price": 200, "stock": 12, "image": null, "description": "示範商品：所得全數用於服務。" },
+    { "id": "prd-3", "name": "【示範】帆布托特包", "price": 380, "stock": 0, "image": null, "description": "示範商品：已售完狀態展示。" }
+  ],
+  "groups": [
+    { "id": "grp-1", "name": "【示範】藥愛自助互助團體", "schedule": "每月第四個週六 19:30", "format": "線上 / 實體", "capacity": 15, "signup_count": 9, "description": "示範：互助團體的招募與報名。" },
+    { "id": "grp-2", "name": "【示範】家長支持小組", "schedule": "每月第二個週日 14:00", "format": "實體", "capacity": 10, "signup_count": 4, "description": "示範：支持團體。" }
+  ],
+  "resources": [
+    { "id": "res-1", "title": "【示範】認識篩檢：什麼是匿名篩檢", "tags": ["篩檢", "入門"], "reading_minutes": 3, "summary": "示範衛教卡片：說明流程與隱私保護。" },
+    { "id": "res-2", "title": "【示範】如何準備第一次諮詢", "tags": ["諮詢"], "reading_minutes": 2, "summary": "示範衛教卡片：諮詢前可以先想好的問題。" },
+    { "id": "res-3", "title": "【示範】出櫃的準備與支持", "tags": ["家庭", "心理"], "reading_minutes": 5, "summary": "示範專欄卡片：家庭對話的小提醒。" }
+  ]
+}
