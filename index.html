@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="風城部屋改版示範：手機優先的匿名篩檢預約、諮詢、活動與義賣小物（非官方網站）。">
-  <meta name="theme-color" content="#3d2c8d">
+  <meta name="theme-color" content="#2C1A3B">
   <meta name="referrer" content="no-referrer">
   <title>風城部屋改版示範</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="css/styles.css?v=2">
+  <link rel="stylesheet" href="css/styles.css?v=7">
 </head>
 <body>
   <a class="skip-link" href="#app">跳到主要內容</a>
@@ -18,7 +18,7 @@
     <div class="topbar-inner">
       <a class="brand" href="#/" aria-label="回首頁">
         <strong id="brand-name">風城部屋</strong>
-        <span>Hsinchu</span>
+        <span>HSINCHU</span>
       </a>
       <div class="topbar-actions">
         <span class="demo-badge" id="demo-badge" hidden>示範</span>
@@ -27,10 +27,11 @@
     </div>
     <nav class="tabbar" aria-label="主要導覽">
       <a href="#/" data-section="home">首頁</a>
-      <a href="#/events" data-section="events">活動</a>
-      <a href="#/testing" data-section="testing">篩檢</a>
-      <a href="#/consult" data-section="consult">諮詢</a>
-      <a href="#/more" data-section="more">更多</a>
+      <a href="#/news" data-section="news">部屋快訊</a>
+      <a href="#/testing" data-section="testing">部屋服務</a>
+      <a href="#/events" data-section="events">活動行事</a>
+      <a href="#/resources" data-section="resources">部屋專欄</a>
+      <a href="#/store" data-section="store">友善店家</a>
     </nav>
   </header>
 
@@ -50,10 +51,10 @@
     <p class="colophon">竹 · 風 · 房</p>
   </footer>
 
-  <script src="js/config.js?v=2"></script>
-  <script src="js/api.js?v=2"></script>
-  <script src="js/maeve-mock.js?v=2"></script>
-  <script src="js/app.js?v=2"></script>
+  <script src="js/config.js?v=7"></script>
+  <script src="js/api.js?v=7"></script>
+  <script src="js/maeve-mock.js?v=7"></script>
+  <script src="js/app.js?v=7"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('sw.js').catch(function () {});

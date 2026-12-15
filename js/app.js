@@ -102,12 +102,6 @@
   handlers.click.quickExit = () => { window.location.replace(cfg.quickExitUrl || 'https://www.google.com/'); };
 
   /* ---------- 頁面：首頁 ---------- */
-  const WIND_SVG = '<svg class="wind" viewBox="0 0 420 120" aria-hidden="true" focusable="false">'
-    + '<path d="M0 30 C60 10 120 10 180 30 S300 50 420 26" fill="none" stroke="currentColor" stroke-width="1.1"/>'
-    + '<path d="M40 62 C100 44 170 44 230 64 S340 84 400 60" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".7"/>'
-    + '<path d="M0 96 C70 80 130 82 200 98 S330 112 420 92" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".45"/>'
-    + '</svg>';
-
   // 日期拆成「日」與「月」，用於日程排版
   function dayParts(iso) {
     const d = new Date(iso);
@@ -133,62 +127,55 @@
   async function viewHome(seq) {
     const home = await api.home();
     if (seq !== renderSeq) return;
-    const events = home.upcoming_events.length
-      ? `<ol class="schedule">${home.upcoming_events.map(scheduleRow).join('')}</ol>`
+    const soon = (home.upcoming_events || []).slice(0, 3);
+    const eventsBox = soon.length
+      ? `<ul class="list">${soon.map((e) => `<li><a href="#/events/${esc(e.id)}"><span class="meta">${esc(fmtDay(e.starts_at))}</span><br>${esc(e.title)}</a></li>`).join('')}</ul>`
       : empty('近期沒有活動');
-    const notices = `<ul class="list">${home.announcements.map((a) => `
-        <li><a href="#/news/${esc(a.id)}">${esc(a.title)}</a></li>`).join('')}</ul>`;
+    const notices = `<ul class="list">${home.announcements.map((a) => `<li><a href="#/news/${esc(a.id)}">${esc(a.title)}</a></li>`).join('')}</ul>`;
     const quotes = (home.banners || []).map((b) => `<p class="quote">${esc(b.title)}</p>`).join('');
     app.innerHTML = `
-      <section class="masthead" aria-labelledby="hero-title">
-        <p class="kicker">HSINCHU　·　匿名、免費、友善的社群服務</p>
-        <h1 id="hero-title">不必實名，<br>也能好好照顧自己。</h1>
-        <p class="lede">篩檢預約、匿名諮詢與活動報名，都以一組代碼完成。你只需要留下你願意留下的資料。</p>
-        <div class="cta">
-          <a class="btn" href="#/testing">預約篩檢</a>
-          <a class="btn ghost" href="#/consult">匿名諮詢</a>
-        </div>
-        ${WIND_SVG}
-      </section>
-
       <div class="home-grid">
-        <div>
-          <section class="section" aria-labelledby="svc-h">
-            <div class="section-head"><h2 id="svc-h"><span class="no">壹</span>服務</h2></div>
-            <ol class="index">
-              <li><a href="#/testing"><span class="no">01</span><span class="t">篩檢預約</span><span class="arrow" aria-hidden="true">→</span><span class="d">選地點與時段，取得匿名代碼</span></a></li>
-              <li><a href="#/consult"><span class="no">02</span><span class="t">匿名諮詢</span><span class="arrow" aria-hidden="true">→</span><span class="d">不需實名，以單號追蹤回覆</span></a></li>
-              <li><a href="#/events"><span class="no">03</span><span class="t">活動與團體</span><span class="arrow" aria-hidden="true">→</span><span class="d">講座、互助團體與候補報名</span></a></li>
-              <li><a href="#/store"><span class="no">04</span><span class="t">義賣小物</span><span class="arrow" aria-hidden="true">→</span><span class="d">線上選購，現場或郵寄取貨</span></a></li>
-            </ol>
-          </section>
-
+        <aside>
           <section class="section" aria-labelledby="ev-h">
-            <div class="section-head"><h2 id="ev-h"><span class="no">貳</span>近期活動</h2><a href="#/events">全部活動</a></div>
-            ${events}
+            <div class="section-head"><h2 id="ev-h">最新活動</h2></div>
+            ${eventsBox}
           </section>
-        </div>
-
+          <section class="section" aria-labelledby="sup-h">
+            <div class="section-head"><h2 id="sup-h">支持部屋</h2></div>
+            <div class="quote">透過義賣小物，支持社群服務的營運。</div>
+            <p class="row" style="margin-top:10px"><a class="btn" href="#/store">前往友善店家</a></p>
+          </section>
+          <section class="section" aria-labelledby="hot-h">
+            <div class="section-head"><h2 id="hot-h">需要立即協助</h2></div>
+            ${(home.hotlines || []).map((h) => `<div class="hotline"><div><strong>${esc(h.name)}</strong>${h.note ? `<div class="meta">${esc(h.note)}</div>` : ''}</div><a href="tel:${esc(h.number.replace(/[^0-9+]/g, ''))}">${esc(h.number)}</a></div>`).join('')}
+          </section>
+        </aside>
         <div>
+          <section class="masthead" aria-labelledby="hero-title">
+            <p class="kicker">匿名・免費・友善的社群服務</p>
+            <h1 id="hero-title">篩檢、諮詢與活動，<br>都可以不必實名。</h1>
+            <p class="lede">以一組代碼完成預約與追蹤，只留下你願意留下的資料。</p>
+            <div class="cta">
+              <a class="btn" href="#/testing">預約篩檢</a>
+              <a class="btn ghost" href="#/consult" style="color:#fff;border-color:#fff">匿名諮詢</a>
+            </div>
+          </section>
+          <div class="quotes" style="margin-bottom:20px">${quotes}</div>
           <section class="section" aria-labelledby="news-h">
-            <div class="section-head"><h2 id="news-h"><span class="no">參</span>最新消息</h2><a href="#/news">全部消息</a></div>
+            <div class="section-head"><h2 id="news-h">部屋快訊</h2><a href="#/news">全部快訊</a></div>
             ${notices}
           </section>
-
-          <section class="section" aria-labelledby="banner-h">
-            <div class="section-head"><h2 id="banner-h"><span class="no">肆</span>焦點</h2></div>
-            <div class="quotes">${quotes}</div>
+          <section class="section" aria-labelledby="svc-h">
+            <div class="section-head"><h2 id="svc-h">部屋服務</h2></div>
+            <ol class="index">
+              <li><a href="#/testing"><span class="no">01</span><span class="t">篩檢預約</span><span class="d">選地點與時段，取得匿名代碼</span></a></li>
+              <li><a href="#/consult"><span class="no">02</span><span class="t">匿名諮詢</span><span class="d">不需實名，以單號追蹤回覆</span></a></li>
+              <li><a href="#/events"><span class="no">03</span><span class="t">活動與團體</span><span class="d">講座、互助團體與候補報名</span></a></li>
+              <li><a href="#/store"><span class="no">04</span><span class="t">義賣小物</span><span class="d">線上選購，現場或郵寄取貨</span></a></li>
+            </ol>
           </section>
-
-          <section class="section" aria-labelledby="hot-h">
-            <div class="section-head"><h2 id="hot-h"><span class="no">伍</span>需要立即協助</h2></div>
-            ${(home.hotlines || []).map((h) => `
-              <div class="hotline"><div><strong>${esc(h.name)}</strong>${h.note ? `<div class="meta">${esc(h.note)}</div>` : ''}</div>
-              <a href="tel:${esc(h.number.replace(/[^0-9+]/g, ''))}">${esc(h.number)}</a></div>`).join('')}
-          </section>
-
           <section class="section" aria-labelledby="sub-h">
-            <div class="section-head"><h2 id="sub-h"><span class="no">陸</span>電子報</h2></div>
+            <div class="section-head"><h2 id="sub-h">電子報</h2></div>
             <p class="muted">每月寄送活動與篩檢時程。我們不會公開你的 Email，訂閱後需至信箱確認。</p>
             <form class="stack" data-form="subscribe">
               <label>Email<input type="email" name="email" required autocomplete="email" placeholder="you@example.com"></label>
