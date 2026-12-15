@@ -270,3 +270,8 @@ dialog::backdrop { background: rgba(31, 24, 38, .6); }
 .card-link:hover { border-color: var(--hair); }
 .tabbar a { flex: 1; }
 @media (min-width: 960px) { .tabbar a { flex: 0 0 auto; } }
+
+/* ---- 篩檢與活動頁：編號區段、文字進度 ---- */
+.progress { font-size: .88rem; color: var(--muted); letter-spacing: .08em; margin: 0 0 14px; }
+.section h2 .no { display: inline-block; min-width: 2.2em; color: var(--rose); font-family: var(--display); font-weight: 700; }
+.section > h2 { margin-top: 4px; }

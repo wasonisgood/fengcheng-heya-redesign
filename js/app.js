@@ -233,10 +233,10 @@
       <article>
         <p class="kicker">${esc(CATEGORY_TEXT[e.category] || '活動')}</p>
         <h1>${esc(e.title)}</h1>
-        <dl class="facts" style="display:grid;grid-template-columns:4.5em 1fr;gap:10px 14px;margin:22px 0;font-size:.98rem">
-          <dt class="muted">時間</dt><dd style="margin:0">${esc(fmtDay(e.starts_at))} ${esc(fmtTime(e.starts_at))}${e.ends_at ? ` – ${esc(fmtTime(e.ends_at))}` : ''}</dd>
-          <dt class="muted">地點</dt><dd style="margin:0">${esc(e.location || '另行通知')}</dd>
-          <dt class="muted">名額</dt><dd style="margin:0">${e.rsvp_count || 0} / ${e.capacity || '不限'}${full ? '（已額滿，報名將進入候補）' : ''}</dd>
+        <dl class="facts">
+          <dt class="muted">時間</dt><dd>${esc(fmtDay(e.starts_at))} ${esc(fmtTime(e.starts_at))}${e.ends_at ? ` – ${esc(fmtTime(e.ends_at))}` : ''}</dd>
+          <dt class="muted">地點</dt><dd>${esc(e.location || '另行通知')}</dd>
+          <dt class="muted">名額</dt><dd>${e.rsvp_count || 0} / ${e.capacity || '不限'}${full ? '（已額滿，報名將進入候補）' : ''}</dd>
         </dl>
         <p>${esc(e.summary || '')}</p>
         <div class="row" style="margin-top:14px"><a class="btn ghost" href="${ics}" download="event.ics">加入行事曆</a></div>
@@ -289,19 +289,19 @@
     const step = booking.slotId ? 3 : (booking.date ? 2 : 1);
     app.innerHTML = `
       <div class="view-title"><h1>篩檢預約</h1><a href="#/testing/lookup">查詢或取消</a></div>
-      <ol class="steps" aria-label="預約進度">${[1, 2, 3].map((n) => `<li class="${n <= step ? 'on' : ''}"></li>`).join('')}</ol>
+      <p class="progress" aria-label="預約進度">第 ${step} 步，共 3 步</p>
       <div class="notice">預約<strong>不需實名</strong>，完成後會給你一組匿名代碼。請自行保存代碼，它是查詢與取消的唯一憑證。</div>
 
-      <section class="section card" aria-labelledby="loc-h">
-        <h2 id="loc-h">1. 選擇地點</h2>
+      <section class="section" aria-labelledby="loc-h">
+        <h2 id="loc-h"><span class="no">壹</span>選擇地點</h2>
         <div class="chips" role="group" aria-label="地點">
           ${locs.map((l) => `<button class="chip" data-action="bookLoc" data-id="${esc(l.id)}" aria-pressed="${booking.locationId === l.id}">${esc(l.name)}</button>`).join('')}
         </div>
         <p class="muted">${esc((locs.find((l) => l.id === booking.locationId) || {}).address || '')}</p>
       </section>
 
-      <section class="section card" aria-labelledby="date-h">
-        <h2 id="date-h">2. 選擇日期</h2>
+      <section class="section" aria-labelledby="date-h">
+        <h2 id="date-h"><span class="no">貳</span>選擇日期</h2>
         <div class="chips" role="group" aria-label="日期">
           ${days.map((d) => {
             const k = dayKey(d);
@@ -310,8 +310,8 @@
         </div>
       </section>
 
-      <section class="section card" aria-labelledby="slot-h">
-        <h2 id="slot-h">3. 選擇時段</h2>
+      <section class="section" aria-labelledby="slot-h">
+        <h2 id="slot-h"><span class="no">參</span>選擇時段</h2>
         ${slots.length ? `<div class="slot-grid">${slots.map((s) => `
           <button class="slot" data-action="bookSlot" data-id="${esc(s.id)}" aria-pressed="${booking.slotId === s.id}" ${s.available <= 0 ? 'disabled' : ''}>
             ${esc(fmtTime(s.starts_at))}<small>${s.available > 0 ? `剩 ${s.available} 位` : '已額滿'}</small></button>`).join('')}</div>`
@@ -319,8 +319,8 @@
       </section>
 
       ${booking.slotId ? `
-      <section class="section card" aria-labelledby="form-h">
-        <h2 id="form-h">4. 確認資料</h2>
+      <section class="section" aria-labelledby="form-h">
+        <h2 id="form-h"><span class="no">肆</span>確認資料</h2>
         <form class="stack" data-form="book">
           <label>暱稱（選填）<input name="alias" maxlength="30" autocomplete="off" placeholder="可不填"></label>
           <label>聯絡方式 <span class="hint">選填；只有勾選提醒才會使用</span><input name="contact" maxlength="120" placeholder="手機或 Email"></label>
@@ -348,7 +348,7 @@
       booking.slotId = null;
       app.innerHTML = `
         <div class="view-title"><h1>預約完成</h1></div>
-        <div class="card">
+        <div>
           <p>請保存以下匿名代碼：</p>
           <div class="code-box" aria-label="預約代碼">${esc(appt.code)}</div>
           <p class="row" style="margin-top:8px"><button class="mini" type="button" data-action="copyText" data-value="${esc(appt.code)}">複製代碼</button></p>
