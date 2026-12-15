@@ -35,10 +35,10 @@
       el = document.createElement('div');
       el.id = 'toast';
       el.setAttribute('role', 'status');
-      el.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:60;max-width:90vw;padding:12px 16px;border-radius:12px;color:#fff;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.2);transition:opacity .3s';
+      el.style.cssText = 'position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:60;max-width:90vw;padding:10px 16px;color:var(--on-ink);background:var(--ink);letter-spacing:.06em;transition:opacity .3s';
       document.body.appendChild(el);
     }
-    el.style.background = kind === 'err' ? '#b42318' : '#1d1b26';
+    el.style.background = kind === 'err' ? 'var(--shu)' : 'var(--ink)';
     el.textContent = msg;
     el.style.opacity = '1';
     clearTimeout(el._t);
@@ -102,65 +102,101 @@
   handlers.click.quickExit = () => { window.location.replace(cfg.quickExitUrl || 'https://www.google.com/'); };
 
   /* ---------- 頁面：首頁 ---------- */
+  const WIND_SVG = '<svg class="wind" viewBox="0 0 420 120" aria-hidden="true" focusable="false">'
+    + '<path d="M0 30 C60 10 120 10 180 30 S300 50 420 26" fill="none" stroke="currentColor" stroke-width="1.1"/>'
+    + '<path d="M40 62 C100 44 170 44 230 64 S340 84 400 60" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".7"/>'
+    + '<path d="M0 96 C70 80 130 82 200 98 S330 112 420 92" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".45"/>'
+    + '</svg>';
+
+  // 日期拆成「日」與「月」，用於日程排版
+  function dayParts(iso) {
+    const d = new Date(iso);
+    const day = d.toLocaleDateString('en-US', { timeZone: TZ, day: 'numeric' });
+    const mon = d.toLocaleDateString('en-US', { timeZone: TZ, month: 'short' }).toUpperCase();
+    return { day, mon };
+  }
+
+  function scheduleRow(e) {
+    const p = dayParts(e.starts_at);
+    return `<li>
+      <div class="day" aria-hidden="true">${esc(p.day)}<small>${esc(p.mon)}</small></div>
+      <div>
+        <a href="#/events/${esc(e.id)}">
+          <span class="tag">${esc(CATEGORY_TEXT[e.category] || '活動')}</span>
+          <div class="ttl">${esc(e.title)}</div>
+          <div class="meta">${esc(fmtTime(e.starts_at))}　${esc(e.location || '')}　名額 ${e.rsvp_count || 0} / ${e.capacity || '不限'}</div>
+        </a>
+      </div>
+    </li>`;
+  }
+
   async function viewHome(seq) {
-    const [home] = await Promise.all([api.home()]);
+    const home = await api.home();
     if (seq !== renderSeq) return;
-    const banners = (home.banners || []).map((b) => `<div class="banner">${esc(b.title)}</div>`).join('');
     const events = home.upcoming_events.length
-      ? `<ul class="list">${home.upcoming_events.map((e) => `
-          <li><a href="#/events/${esc(e.id)}"><strong>${esc(e.title)}</strong>
-          <div class="meta">${esc(fmtDay(e.starts_at))} ${esc(fmtTime(e.starts_at))} · ${esc(e.location || '')}</div></a></li>`).join('')}</ul>`
+      ? `<ol class="schedule">${home.upcoming_events.map(scheduleRow).join('')}</ol>`
       : empty('近期沒有活動');
     const notices = `<ul class="list">${home.announcements.map((a) => `
         <li><a href="#/news/${esc(a.id)}">${esc(a.title)}</a></li>`).join('')}</ul>`;
+    const quotes = (home.banners || []).map((b) => `<p class="quote">${esc(b.title)}</p>`).join('');
     app.innerHTML = `
-      <section class="hero" aria-labelledby="hero-title">
-        <h1 id="hero-title">免費匿名篩檢・諮詢・互助，就在你身邊</h1>
-        <p>預約不需實名，取得匿名代碼即可完成。有任何問題，也可以匿名諮詢。</p>
+      <section class="masthead" aria-labelledby="hero-title">
+        <p class="kicker">HSINCHU　·　匿名、免費、友善的社群服務</p>
+        <h1 id="hero-title">不必實名，<br>也能好好照顧自己。</h1>
+        <p class="lede">篩檢預約、匿名諮詢與活動報名，都以一組代碼完成。你只需要留下你願意留下的資料。</p>
         <div class="cta">
           <a class="btn" href="#/testing">預約篩檢</a>
-          <a class="btn secondary" style="color:#fff;border-color:#fff" href="#/consult">匿名諮詢</a>
+          <a class="btn ghost" href="#/consult">匿名諮詢</a>
         </div>
+        ${WIND_SVG}
       </section>
 
-      <nav class="section grid grid-actions" aria-label="常用功能">
-        <a class="action-tile" href="#/testing"><span class="ico">🩺</span><strong>篩檢預約</strong><small>選地點與時段</small></a>
-        <a class="action-tile" href="#/consult"><span class="ico">💬</span><strong>匿名諮詢</strong><small>取得單號追蹤</small></a>
-        <a class="action-tile" href="#/events"><span class="ico">📅</span><strong>活動報名</strong><small>講座與團體</small></a>
-        <a class="action-tile" href="#/store"><span class="ico">🛍️</span><strong>義賣小物</strong><small>線上選購取貨</small></a>
-      </nav>
+      <div class="home-grid">
+        <div>
+          <section class="section" aria-labelledby="svc-h">
+            <div class="section-head"><h2 id="svc-h"><span class="no">壹</span>服務</h2></div>
+            <ol class="index">
+              <li><a href="#/testing"><span class="no">01</span><span class="t">篩檢預約</span><span class="arrow" aria-hidden="true">→</span><span class="d">選地點與時段，取得匿名代碼</span></a></li>
+              <li><a href="#/consult"><span class="no">02</span><span class="t">匿名諮詢</span><span class="arrow" aria-hidden="true">→</span><span class="d">不需實名，以單號追蹤回覆</span></a></li>
+              <li><a href="#/events"><span class="no">03</span><span class="t">活動與團體</span><span class="arrow" aria-hidden="true">→</span><span class="d">講座、互助團體與候補報名</span></a></li>
+              <li><a href="#/store"><span class="no">04</span><span class="t">義賣小物</span><span class="arrow" aria-hidden="true">→</span><span class="d">線上選購，現場或郵寄取貨</span></a></li>
+            </ol>
+          </section>
 
-      <section class="section" aria-labelledby="banner-h">
-        <div class="section-head"><h2 id="banner-h">焦點</h2></div>
-        <div class="banner-strip" role="list">${banners}</div>
-      </section>
-
-      <section class="section" aria-labelledby="ev-h">
-        <div class="section-head"><h2 id="ev-h">近期活動</h2><a href="#/events">全部活動</a></div>
-        <div class="card">${events}</div>
-      </section>
-
-      <section class="section" aria-labelledby="news-h">
-        <div class="section-head"><h2 id="news-h">最新消息</h2><a href="#/news">全部消息</a></div>
-        <div class="card">${notices}</div>
-      </section>
-
-      <section class="section" aria-labelledby="hot-h">
-        <div class="section-head"><h2 id="hot-h">需要立即協助？</h2></div>
-        <div class="card">${(home.hotlines || []).map((h) => `
-          <div class="hotline"><div><strong>${esc(h.name)}</strong>${h.note ? `<div class="meta muted">${esc(h.note)}</div>` : ''}</div>
-          <a href="tel:${esc(h.number.replace(/[^0-9+]/g, ''))}">${esc(h.number)}</a></div>`).join('')}
+          <section class="section" aria-labelledby="ev-h">
+            <div class="section-head"><h2 id="ev-h"><span class="no">貳</span>近期活動</h2><a href="#/events">全部活動</a></div>
+            ${events}
+          </section>
         </div>
-      </section>
 
-      <section class="section card" aria-labelledby="sub-h">
-        <h2 id="sub-h">電子報</h2>
-        <p class="muted">訂閱活動與篩檢時程。我們不會公開你的 Email。</p>
-        <form class="stack" data-form="subscribe">
-          <label>Email<input type="email" name="email" required autocomplete="email" placeholder="you@example.com"></label>
-          <button class="btn" type="submit">訂閱（需完成信箱確認）</button>
-        </form>
-      </section>`;
+        <div>
+          <section class="section" aria-labelledby="news-h">
+            <div class="section-head"><h2 id="news-h"><span class="no">參</span>最新消息</h2><a href="#/news">全部消息</a></div>
+            ${notices}
+          </section>
+
+          <section class="section" aria-labelledby="banner-h">
+            <div class="section-head"><h2 id="banner-h"><span class="no">肆</span>焦點</h2></div>
+            <div class="quotes">${quotes}</div>
+          </section>
+
+          <section class="section" aria-labelledby="hot-h">
+            <div class="section-head"><h2 id="hot-h"><span class="no">伍</span>需要立即協助</h2></div>
+            ${(home.hotlines || []).map((h) => `
+              <div class="hotline"><div><strong>${esc(h.name)}</strong>${h.note ? `<div class="meta">${esc(h.note)}</div>` : ''}</div>
+              <a href="tel:${esc(h.number.replace(/[^0-9+]/g, ''))}">${esc(h.number)}</a></div>`).join('')}
+          </section>
+
+          <section class="section" aria-labelledby="sub-h">
+            <div class="section-head"><h2 id="sub-h"><span class="no">陸</span>電子報</h2></div>
+            <p class="muted">每月寄送活動與篩檢時程。我們不會公開你的 Email，訂閱後需至信箱確認。</p>
+            <form class="stack" data-form="subscribe">
+              <label>Email<input type="email" name="email" required autocomplete="email" placeholder="you@example.com"></label>
+              <div><button class="btn" type="submit">訂閱</button></div>
+            </form>
+          </section>
+        </div>
+      </div>`;
   }
 
   /* ---------- 頁面：最新消息 ---------- */
@@ -211,15 +247,7 @@
       <div class="chips" role="group" aria-label="活動分類">
         ${cats.map(([v, t]) => `<button class="chip" data-action="eventCat" data-value="${v}" aria-pressed="${eventCat === v}">${t}</button>`).join('')}
       </div>
-      ${items.length ? items.map((e) => `
-        <a class="card card-link" href="#/events/${esc(e.id)}">
-          <span class="tag">${esc(CATEGORY_TEXT[e.category] || '活動')}</span>
-          ${!isFuture(e.starts_at) ? '<span class="status">已結束</span>' : ''}
-          <h2 style="margin-top:6px">${esc(e.title)}</h2>
-          <div class="muted">${esc(fmtDay(e.starts_at))} ${esc(fmtTime(e.starts_at))}</div>
-          <div class="muted">${esc(e.location || '')}</div>
-          <div class="meta">名額 ${e.rsvp_count || 0} / ${e.capacity || '不限'}</div>
-        </a>`).join('') : empty('這個分類目前沒有活動')}`;
+      ${items.length ? `<ol class="schedule" style="margin-top:20px">${items.map(scheduleRow).join('')}</ol>` : empty('這個分類目前沒有活動')}`;
   }
   handlers.click.eventCat = (el) => { eventCat = el.dataset.value; render(); };
 
@@ -231,24 +259,24 @@
     const ics = `data:text/calendar;charset=utf-8,${encodeURIComponent(toIcs(e))}`;
     app.innerHTML = `
       <p><a href="#/events">← 回到活動行事</a></p>
-      <article class="card">
-        <span class="tag">${esc(CATEGORY_TEXT[e.category] || '活動')}</span>
-        <h1 style="margin-top:6px">${esc(e.title)}</h1>
-        <p><strong>時間</strong>　${esc(fmtDay(e.starts_at))} ${esc(fmtTime(e.starts_at))}${e.ends_at ? ` – ${esc(fmtTime(e.ends_at))}` : ''}</p>
-        <p><strong>地點</strong>　${esc(e.location || '另行通知')}</p>
-        <p><strong>名額</strong>　${e.rsvp_count || 0} / ${e.capacity || '不限'}${full ? '（已額滿，報名將進入候補）' : ''}</p>
+      <article>
+        <p class="kicker">${esc(CATEGORY_TEXT[e.category] || '活動')}</p>
+        <h1>${esc(e.title)}</h1>
+        <dl class="facts" style="display:grid;grid-template-columns:4.5em 1fr;gap:10px 14px;margin:22px 0;font-size:.98rem">
+          <dt class="muted">時間</dt><dd style="margin:0">${esc(fmtDay(e.starts_at))} ${esc(fmtTime(e.starts_at))}${e.ends_at ? ` – ${esc(fmtTime(e.ends_at))}` : ''}</dd>
+          <dt class="muted">地點</dt><dd style="margin:0">${esc(e.location || '另行通知')}</dd>
+          <dt class="muted">名額</dt><dd style="margin:0">${e.rsvp_count || 0} / ${e.capacity || '不限'}${full ? '（已額滿，報名將進入候補）' : ''}</dd>
+        </dl>
         <p>${esc(e.summary || '')}</p>
-        <div class="row">
-          <a class="btn ghost" href="${ics}" download="event.ics">加入行事曆</a>
-        </div>
+        <div class="row" style="margin-top:14px"><a class="btn ghost" href="${ics}" download="event.ics">加入行事曆</a></div>
       </article>
-      <section class="section card" aria-labelledby="rsvp-h">
-        <h2 id="rsvp-h">報名</h2>
+      <section class="section" aria-labelledby="rsvp-h">
+        <div class="section-head"><h2 id="rsvp-h">報名</h2></div>
         ${!open ? '<div class="notice warn">活動已開始或結束，無法報名。</div>' : `
         <form class="stack" data-form="rsvp" data-id="${esc(e.id)}">
           <label>暱稱（可用假名）<input name="alias" required maxlength="30" autocomplete="off" placeholder="例如：小綠"></label>
           <label>聯絡方式 <span class="hint">選填，僅用於活動提醒</span><input name="contact" maxlength="120" placeholder="手機或 Email"></label>
-          <button class="btn block" type="submit">${full ? '加入候補' : '確認報名'}</button>
+          <div><button class="btn" type="submit">${full ? '加入候補' : '確認報名'}</button></div>
         </form>`}
       </section>`;
   }
@@ -562,7 +590,7 @@
           <p class="muted" style="margin:0">${esc(g.schedule || '')}　${esc(g.format || '')}</p>
           <p>${esc(g.description || '')}</p>
           <div class="meta">已報名 ${g.signup_count || 0} / ${g.capacity || '不限'}</div>
-          <details style="margin-top:10px"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--c-primary)">報名這個團體</summary>
+          <details style="margin-top:10px"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--fukatake)">報名這個團體</summary>
             <form class="stack" data-form="signup" data-id="${esc(g.id)}" style="margin-top:8px">
               <label>暱稱<input name="alias" required maxlength="30" autocomplete="off"></label>
               <label>聯絡方式 <span class="hint">選填</span><input name="contact" maxlength="120"></label>
@@ -642,22 +670,27 @@
       </div>`;
   }
 
-  /* ---------- 頁面：更多 / 聯絡 / 設定 / 關於 ---------- */
+  /* ---------- 頁面：更多 ---------- */
   function viewMore() {
+    const items = [
+      ['#/news', '最新消息', '公告、新聞稿與活動報導'],
+      ['#/resources', '健康資源', '衛教卡片與專欄，可搜尋'],
+      ['#/groups', '互助團體', '團體介紹與報名'],
+      ['#/outreach', '外展地點', '依月份查看外展時程'],
+      ['#/store', '義賣小物', '線上選購，現場或郵寄取貨'],
+      ['#/links', '友善連結', '夥伴單位'],
+      ['#/contact', '聯絡我們', '留下訊息，我們會回覆'],
+      ['#/settings', '閱讀設定', '字級、外觀與高對比'],
+      ['#/about', '關於本站', '隱私承諾、來源與版權'],
+    ];
     app.innerHTML = `
       <div class="view-title"><h1>更多</h1></div>
-      <div class="grid grid-2">
-        <a class="action-tile" href="#/news"><span class="ico">📰</span><strong>最新消息</strong></a>
-        <a class="action-tile" href="#/resources"><span class="ico">📚</span><strong>健康資源</strong></a>
-        <a class="action-tile" href="#/groups"><span class="ico">🤝</span><strong>互助團體</strong></a>
-        <a class="action-tile" href="#/outreach"><span class="ico">📍</span><strong>外展地點</strong></a>
-        <a class="action-tile" href="#/links"><span class="ico">🔗</span><strong>友善連結</strong></a>
-        <a class="action-tile" href="#/contact"><span class="ico">✉️</span><strong>聯絡我們</strong></a>
-        <a class="action-tile" href="#/settings"><span class="ico">⚙️</span><strong>閱讀設定</strong></a>
-        <a class="action-tile" href="#/about"><span class="ico">ℹ️</span><strong>關於本站</strong></a>
-      </div>`;
+      <ul class="action-list">
+        ${items.map(([href, t, s]) => `<li><a href="${href}"><span class="t">${t}</span><span class="s">${s}</span></a></li>`).join('')}
+      </ul>`;
   }
 
+  /* ---------- 頁面：聯絡 ---------- */
   async function viewContact(seq) {
     app.innerHTML = `
       <p><a href="#/more">← 回到更多</a></p>
