@@ -856,6 +856,56 @@
     viewHelp();
   };
 
+  /* ---------- 聊天小幫手（每頁右下角；依關鍵字回答，不送出、不保存） ---------- */
+  function mountChat() {
+    const fab = document.createElement('button');
+    fab.type = 'button';
+    fab.className = 'chat-fab';
+    fab.setAttribute('aria-expanded', 'false');
+    fab.setAttribute('aria-controls', 'chat-panel');
+    fab.textContent = '問答';
+    const panel = document.createElement('section');
+    panel.id = 'chat-panel';
+    panel.className = 'chat-panel';
+    panel.hidden = true;
+    panel.setAttribute('aria-label', '聊天小幫手');
+    panel.innerHTML = `
+      <header class="chat-head"><strong>小幫手</strong><span class="meta">不是真人，不保存對話</span><button type="button" class="chat-close" aria-label="關閉">關閉</button></header>
+      <div class="chat-log" aria-live="polite"><p class="chat-msg bot">你好，我可以回答篩檢、諮詢、活動與義賣的常見問題。問題只在你的瀏覽器內處理。</p></div>
+      <form class="chat-form">
+        <label class="sr-only" for="chat-input">輸入問題</label>
+        <input id="chat-input" name="q" maxlength="200" autocomplete="off" placeholder="例如：怎麼取消預約？">
+        <button class="btn" type="submit">送出</button>
+      </form>`;
+    document.body.append(fab, panel);
+    const log = panel.querySelector('.chat-log');
+    const setOpen = (open) => {
+      panel.hidden = !open;
+      fab.setAttribute('aria-expanded', String(open));
+      if (open) panel.querySelector('input').focus();
+    };
+    fab.addEventListener('click', () => setOpen(panel.hidden));
+    panel.querySelector('.chat-close').addEventListener('click', () => { setOpen(false); fab.focus(); });
+    panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') { setOpen(false); fab.focus(); } });
+    panel.querySelector('form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = e.target.q;
+      const text = input.value.trim();
+      if (!text) return;
+      const me = document.createElement('p');
+      me.className = 'chat-msg me';
+      me.textContent = text;
+      const r = answerHelp(text);
+      const bot = document.createElement('div');
+      bot.className = 'chat-msg bot' + (r.crisis ? ' crisis' : '');
+      bot.innerHTML = `${esc(r.a)}${r.link ? `<br><a href="${esc(r.link)}">${esc(r.label)}</a>` : ''}`;
+      log.append(me, bot);
+      log.scrollTop = log.scrollHeight;
+      input.value = '';
+    });
+  }
+  mountChat();
+
   const ROUTES = [
     [/^\/?$/, viewHome, 'home'],
     [/^\/news$/, viewNews, 'news'],
