@@ -298,3 +298,25 @@ dialog::backdrop { background: rgba(31, 24, 38, .6); }
 .plain-row { padding: 14px 0; border-bottom: 1px solid var(--hair); }
 .tag + .tag { margin-left: 4px; }
 @media (max-width: 640px) { .prod { grid-template-columns: 1fr; } .prod-buy { justify-items: start; text-align: left; } }
+
+/* ---- 第三批：後台 ---- */
+.topbar-inner > strong { font-family: var(--display); font-size: 1.1rem; letter-spacing: .08em; white-space: nowrap; }
+.admin-wrap { max-width: 1100px; margin: 0 auto; padding: 18px 16px 48px; }
+.login { max-width: 420px; margin: 40px auto; }
+.login h1 { font-size: 1.6rem; }
+.admin-tabs { display: flex; gap: 0 22px; overflow-x: auto; margin: 6px 0 22px; border-bottom: 1px solid var(--hair); }
+.tab-btn { font: inherit; font-weight: 700; font-size: .95rem; background: none; border: 0; padding: 10px 0 9px; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -1px; cursor: pointer; white-space: nowrap; }
+.tab-btn:hover { color: var(--ink); }
+.tab-btn[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--rose); }
+#panel h2 { font-family: var(--display); font-size: 1.35rem; border-top: 2px solid var(--rule); padding-top: 12px; margin: 0 0 8px; }
+#panel > p.muted { margin-bottom: 14px; font-size: .92rem; }
+#panel form.card { border: 0; padding: 0; margin-bottom: 14px; }
+#panel table th { white-space: nowrap; font-size: .85rem; color: var(--muted); font-weight: 700; }
+#panel table td { font-size: .92rem; }
+#panel td .btn, #panel td .mini { margin: 2px 4px 2px 0; }
+#panel .stat-grid { margin-top: 4px; }
+#panel .stat span { font-size: .85rem; }
+.status.warn { color: #8A5A00; }
+.topbar .btn.ghost { color: #fff; border-color: rgba(255,255,255,.7); }
+.topbar .btn.ghost:hover { background: rgba(255,255,255,.1); color: #fff; }
+.topbar .btn.danger { color: #fff; background: var(--alert); border-color: var(--alert); }
