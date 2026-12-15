@@ -1,0 +1,17 @@
+{
+  "name": "fengcheng-heya-api",
+  "version": "0.1.0",
+  "description": "風城部屋改版示範的 API（Express，JSON 檔儲存，示範用）",
+  "private": true,
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test/"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
