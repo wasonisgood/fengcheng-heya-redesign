@@ -8,7 +8,7 @@
 (function (global) {
   'use strict';
 
-  const STORE_KEY = 'fch-maeve-v1';
+  const STORE_KEY = 'fch-maeve-v2';
   const DEMO_FILES = { home: 'data/demo/homepage.json', feat: 'data/demo/features.json' };
   const COLLECTIONS = [
     'posts', 'events', 'rsvps', 'testing_locations', 'testing_slots', 'appointments',
@@ -251,8 +251,14 @@
           return { product_id: p.id, name: p.name, price: p.price, qty };
         });
         lines.forEach((l) => { const p = get('products', l.product_id); update('products', p.id, { stock: p.stock - l.qty }); });
+        const pickup = body.pickup === 'delivery' ? 'delivery' : 'pickup';
+        const payment = ['cash', 'online', 'transfer'].includes(body.payment) ? body.payment : 'cash';
+        const address = String(body.address || '').trim();
+        const last5 = String(body.transfer_last5 || '').trim();
+        if (pickup === 'delivery' && !address) throw apiError(400, 'invalid_argument', '郵寄或超商取貨請填寫寄送地址或門市');
+        if (payment === 'transfer' && !/^\d{5}$/.test(last5)) throw apiError(400, 'invalid_argument', '選擇轉帳請填寫帳號後五碼');
         let order_no = humanCode('O');
-        const rec = insert('orders', { items: lines, contact: body.contact.trim(), pickup: body.pickup || 'pickup', note: body.note || null, total, status: 'pending', order_no });
+        const rec = insert('orders', { items: lines, name: String(body.name || '').trim() || null, contact: body.contact.trim(), pickup, address: address || null, payment, transfer_last5: payment === 'transfer' ? last5 : null, note: body.note || null, total, status: 'pending', order_no });
         return { order_no: rec.order_no, total, status: rec.status, items: lines };
       }),
 

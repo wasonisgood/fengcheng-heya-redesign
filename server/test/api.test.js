@@ -196,3 +196,17 @@ test('CORS 標頭允許 GitHub Pages 來源', async () => {
   const res = await fetch(base + '/home');
   assert.equal(res.headers.get('access-control-allow-origin'), 'https://example.github.io');
 });
+
+test('義賣訂單：郵寄需地址、轉帳需後五碼，且可保存付款與取貨資訊', async () => {
+  const base = { items: [{ product_id: 'prd-4', qty: 1 }], contact: '0912000000', name: '小綠' };
+  const noAddr = await call('POST', '/orders', { body: { ...base, pickup: 'delivery' } });
+  assert.equal(noAddr.status, 400);
+  const badLast5 = await call('POST', '/orders', { body: { ...base, payment: 'transfer', transfer_last5: '12a' } });
+  assert.equal(badLast5.status, 400);
+  const ok = await call('POST', '/orders', { body: { ...base, pickup: 'delivery', address: '示範地址 1 號', payment: 'transfer', transfer_last5: '12345' } });
+  assert.equal(ok.status, 201);
+  const saved = (await call('GET', '/admin/orders', { token: EDITOR })).body.items.find((o) => o.order_no === ok.body.order_no);
+  assert.equal(saved.payment, 'transfer');
+  assert.equal(saved.transfer_last5, '12345');
+  assert.equal(saved.pickup, 'delivery');
+});

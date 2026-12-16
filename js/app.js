@@ -468,7 +468,7 @@
     const c = cart.get();
     app.innerHTML = `
       <div class="view-title"><h1>義賣小物</h1></div>
-      <p class="muted">所得將用於社群服務。商品數量有限，售完即止。</p>
+      <p class="muted">義賣所得將用於社群服務，感謝你的支持。以下為示範商品，品項與價格取自單位表單；示範版本不會收款或寄出商品。</p>
       <ul class="prod-list">
         ${items.map((p) => {
           const inCart = (c.find((x) => x.product_id === p.id) || {}).qty || 0;
@@ -518,10 +518,24 @@
     dialog.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cart-h">
       <div class="row" style="justify-content:space-between"><h2 id="cart-h">購物車</h2><button class="btn ghost" data-close>關閉</button></div>
       <ul class="list" id="cart-lines"></ul>
-      <form class="stack" data-form="order" style="margin-top:12px">
-        <label>聯絡方式<input name="contact" required maxlength="120" placeholder="手機或 Email"></label>
-        <label>取貨方式<select name="pickup"><option value="pickup">現場自取</option><option value="delivery">郵寄（另計運費）</option></select></label>
-        <label>備註<textarea name="note" maxlength="300" placeholder="例如：希望週末取貨"></textarea></label>
+<form class="stack" data-form="order" style="margin-top:12px">
+        <label>稱謂<input name="name" required maxlength="40" autocomplete="name" placeholder="例如：小綠"></label>
+        <label>手機號碼<input name="contact" required maxlength="20" inputmode="tel" autocomplete="tel" placeholder="09xx-xxx-xxx"></label>
+        <fieldset class="field">
+          <legend>取貨方式</legend>
+          <label class="radio"><input type="radio" name="pickup" value="pickup" checked> 現場取貨</label>
+          <label class="radio"><input type="radio" name="pickup" value="delivery"> 郵寄或超商店到店</label>
+        </fieldset>
+        <label>寄送地址或超商門市 <span class="hint">郵寄或超商取貨必填</span><input name="address" maxlength="200" autocomplete="street-address" placeholder="地址或門市名稱"></label>
+        <fieldset class="field">
+          <legend>付款方式</legend>
+          <label class="radio"><input type="radio" name="payment" value="cash" checked> 現金</label>
+          <label class="radio"><input type="radio" name="payment" value="online"> 線上支付 <span class="hint">（示範版不會扣款）</span></label>
+          <label class="radio"><input type="radio" name="payment" value="transfer"> 轉帳 <span class="hint">（示範版不顯示帳號）</span></label>
+        </fieldset>
+        <label>轉帳後五碼 <span class="hint">選擇轉帳時請填寫帳號後五碼</span><input name="transfer_last5" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" placeholder="12345"></label>
+        <label>備註 <span class="hint">例如 T-shirt 尺寸（XS、S、L、XL、2L）、希望取貨時間</span><textarea name="note" maxlength="300"></textarea></label>
+        <p class="notice warn">示範版本不會收款，也不會寄出商品。正式上線時，付款與取貨資訊由單位公告提供。</p>
         <button class="btn block" type="submit">送出訂單</button>
       </form></div>`;
     document.body.appendChild(dialog);
@@ -540,7 +554,7 @@
       const btn = f.querySelector('button[type=submit]');
       btn.disabled = true;
       try {
-        const r = await api.order({ items: cart.get(), contact: f.contact.value.trim(), pickup: f.pickup.value, note: f.note.value.trim() });
+        const r = await api.order({ items: cart.get(), name: f.name.value.trim(), contact: f.contact.value.trim(), pickup: f.pickup.value, address: f.address.value.trim(), payment: f.payment.value, transfer_last5: f.transfer_last5.value.trim(), note: f.note.value.trim() });
         cart.set([]);
         dialog.remove();
         toast(`訂單已送出：${r.order_no}`);

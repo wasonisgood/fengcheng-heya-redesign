@@ -40,35 +40,208 @@
     }
   ],
   "testing_locations": [
-    { "id": "loc-hc", "name": "新竹市站（示範）", "address": "新竹市（示範地址）", "accessible": true },
-    { "id": "loc-tyn", "name": "桃園外展點（示範）", "address": "桃園市（示範地址）", "accessible": true },
-    { "id": "loc-mli", "name": "苗栗外展點（示範）", "address": "苗栗縣（示範地址）", "accessible": false }
+    {
+      "id": "loc-hc",
+      "name": "新竹市站（示範）",
+      "address": "新竹市（示範地址）",
+      "accessible": true
+    },
+    {
+      "id": "loc-tyn",
+      "name": "桃園外展點（示範）",
+      "address": "桃園市（示範地址）",
+      "accessible": true
+    },
+    {
+      "id": "loc-mli",
+      "name": "苗栗外展點（示範）",
+      "address": "苗栗縣（示範地址）",
+      "accessible": false
+    }
   ],
   "testing_slots": [
-    { "id": "slot-1", "location_id": "loc-hc", "starts_at": "2026-12-21T10:00:00+08:00", "capacity": 4, "booked": 1 },
-    { "id": "slot-2", "location_id": "loc-hc", "starts_at": "2026-12-21T14:00:00+08:00", "capacity": 4, "booked": 0 },
-    { "id": "slot-3", "location_id": "loc-hc", "starts_at": "2026-12-21T19:00:00+08:00", "capacity": 3, "booked": 3 },
-    { "id": "slot-4", "location_id": "loc-tyn", "starts_at": "2026-12-23T13:00:00+08:00", "capacity": 4, "booked": 2 },
-    { "id": "slot-5", "location_id": "loc-tyn", "starts_at": "2026-12-23T16:00:00+08:00", "capacity": 4, "booked": 0 },
-    { "id": "slot-6", "location_id": "loc-mli", "starts_at": "2026-12-28T10:00:00+08:00", "capacity": 3, "booked": 0 }
+    {
+      "id": "slot-1",
+      "location_id": "loc-hc",
+      "starts_at": "2026-12-21T10:00:00+08:00",
+      "capacity": 4,
+      "booked": 1
+    },
+    {
+      "id": "slot-2",
+      "location_id": "loc-hc",
+      "starts_at": "2026-12-21T14:00:00+08:00",
+      "capacity": 4,
+      "booked": 0
+    },
+    {
+      "id": "slot-3",
+      "location_id": "loc-hc",
+      "starts_at": "2026-12-21T19:00:00+08:00",
+      "capacity": 3,
+      "booked": 3
+    },
+    {
+      "id": "slot-4",
+      "location_id": "loc-tyn",
+      "starts_at": "2026-12-23T13:00:00+08:00",
+      "capacity": 4,
+      "booked": 2
+    },
+    {
+      "id": "slot-5",
+      "location_id": "loc-tyn",
+      "starts_at": "2026-12-23T16:00:00+08:00",
+      "capacity": 4,
+      "booked": 0
+    },
+    {
+      "id": "slot-6",
+      "location_id": "loc-mli",
+      "starts_at": "2026-12-28T10:00:00+08:00",
+      "capacity": 3,
+      "booked": 0
+    }
   ],
   "outreach": [
-    { "id": "out-1", "month": "2026-12", "region": "桃園", "location": "桃園外展點（示範）", "dates": ["12/23"], "note": "示範資料" },
-    { "id": "out-2", "month": "2026-12", "region": "新竹", "location": "新竹市站（示範）", "dates": ["12/21"], "note": "示範資料" },
-    { "id": "out-3", "month": "2026-12", "region": "苗栗", "location": "苗栗外展點（示範）", "dates": ["12/28"], "note": "示範資料" }
+    {
+      "id": "out-1",
+      "month": "2026-12",
+      "region": "桃園",
+      "location": "桃園外展點（示範）",
+      "dates": [
+        "12/23"
+      ],
+      "note": "示範資料"
+    },
+    {
+      "id": "out-2",
+      "month": "2026-12",
+      "region": "新竹",
+      "location": "新竹市站（示範）",
+      "dates": [
+        "12/21"
+      ],
+      "note": "示範資料"
+    },
+    {
+      "id": "out-3",
+      "month": "2026-12",
+      "region": "苗栗",
+      "location": "苗栗外展點（示範）",
+      "dates": [
+        "12/28"
+      ],
+      "note": "示範資料"
+    }
   ],
   "products": [
-    { "id": "prd-1", "name": "【示範】彩虹手作貼紙組", "price": 150, "stock": 30, "image": null, "description": "示範商品：義賣小物卡片。" },
-    { "id": "prd-2", "name": "【示範】手繪明信片（一組五張）", "price": 200, "stock": 12, "image": null, "description": "示範商品：所得全數用於服務。" },
-    { "id": "prd-3", "name": "【示範】帆布托特包", "price": 380, "stock": 0, "image": null, "description": "示範商品：已售完狀態展示。" }
+    {
+      "id": "prd-1",
+      "name": "【示範】第十四屆 樹懶刺繡布章貼（火箭款）",
+      "price": 100,
+      "stock": 30,
+      "image": null,
+      "description": "示範商品：樹懶主題刺繡布章貼，火箭款。"
+    },
+    {
+      "id": "prd-2",
+      "name": "【示範】第十四屆 樹懶刺繡布章貼（太陽款）",
+      "price": 100,
+      "stock": 30,
+      "image": null,
+      "description": "示範商品：樹懶主題刺繡布章貼，太陽款。"
+    },
+    {
+      "id": "prd-3",
+      "name": "【示範】限量寫真萬年曆",
+      "price": 300,
+      "stock": 0,
+      "image": null,
+      "description": "示範商品：限量寫真萬年曆。目前已售完（展示狀態）。"
+    },
+    {
+      "id": "prd-4",
+      "name": "【示範】第十四屆 樹懶主題貼紙（療癒小語款）",
+      "price": 50,
+      "stock": 60,
+      "image": null,
+      "description": "示範商品：樹懶主題貼紙。"
+    },
+    {
+      "id": "prd-5",
+      "name": "【示範】彩虹迎曦門 Logo T-Shirt（穿搭示意 A）",
+      "price": 400,
+      "stock": 20,
+      "image": null,
+      "description": "示範商品。尺寸：XS、S、L、XL、2L，請於備註填寫。"
+    },
+    {
+      "id": "prd-6",
+      "name": "【示範】彩虹迎曦門 Logo T-Shirt（穿搭示意 B）",
+      "price": 400,
+      "stock": 20,
+      "image": null,
+      "description": "示範商品。尺寸：XS、S、L、XL、2L，請於備註填寫。"
+    },
+    {
+      "id": "prd-7",
+      "name": "【示範】HIV 唾液自我篩檢試劑",
+      "price": 200,
+      "stock": 15,
+      "image": null,
+      "description": "示範商品。使用前請詳閱說明書與單位公告。"
+    }
   ],
   "groups": [
-    { "id": "grp-1", "name": "【示範】藥愛自助互助團體", "schedule": "每月第四個週六 19:30", "format": "線上 / 實體", "capacity": 15, "signup_count": 9, "description": "示範：互助團體的招募與報名。" },
-    { "id": "grp-2", "name": "【示範】家長支持小組", "schedule": "每月第二個週日 14:00", "format": "實體", "capacity": 10, "signup_count": 4, "description": "示範：支持團體。" }
+    {
+      "id": "grp-1",
+      "name": "【示範】藥愛自助互助團體",
+      "schedule": "每月第四個週六 19:30",
+      "format": "線上 / 實體",
+      "capacity": 15,
+      "signup_count": 9,
+      "description": "示範：互助團體的招募與報名。"
+    },
+    {
+      "id": "grp-2",
+      "name": "【示範】家長支持小組",
+      "schedule": "每月第二個週日 14:00",
+      "format": "實體",
+      "capacity": 10,
+      "signup_count": 4,
+      "description": "示範：支持團體。"
+    }
   ],
   "resources": [
-    { "id": "res-1", "title": "【示範】認識篩檢：什麼是匿名篩檢", "tags": ["篩檢", "入門"], "reading_minutes": 3, "summary": "示範衛教卡片：說明流程與隱私保護。" },
-    { "id": "res-2", "title": "【示範】如何準備第一次諮詢", "tags": ["諮詢"], "reading_minutes": 2, "summary": "示範衛教卡片：諮詢前可以先想好的問題。" },
-    { "id": "res-3", "title": "【示範】出櫃的準備與支持", "tags": ["家庭", "心理"], "reading_minutes": 5, "summary": "示範專欄卡片：家庭對話的小提醒。" }
+    {
+      "id": "res-1",
+      "title": "【示範】認識篩檢：什麼是匿名篩檢",
+      "tags": [
+        "篩檢",
+        "入門"
+      ],
+      "reading_minutes": 3,
+      "summary": "示範衛教卡片：說明流程與隱私保護。"
+    },
+    {
+      "id": "res-2",
+      "title": "【示範】如何準備第一次諮詢",
+      "tags": [
+        "諮詢"
+      ],
+      "reading_minutes": 2,
+      "summary": "示範衛教卡片：諮詢前可以先想好的問題。"
+    },
+    {
+      "id": "res-3",
+      "title": "【示範】出櫃的準備與支持",
+      "tags": [
+        "家庭",
+        "心理"
+      ],
+      "reading_minutes": 5,
+      "summary": "示範專欄卡片：家庭對話的小提醒。"
+    }
   ]
 }

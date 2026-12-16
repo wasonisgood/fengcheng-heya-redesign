@@ -202,6 +202,8 @@ function createPublicRouter({ store }) {
   router.post('/orders', writeLimit, (req, res) => {
     const v = validate(RULES.orders, req.body);
     if (!v.ok) return bad(res, '訂單資料有誤', v.errors);
+    if (v.value.pickup === 'delivery' && !String(v.value.address || '').trim()) return bad(res, '郵寄或超商取貨請填寫寄送地址或門市', [{ field: 'address', message: '必填' }]);
+    if (v.value.payment === 'transfer' && !/^\d{5}$/.test(String(v.value.transfer_last5 || ''))) return bad(res, '選擇轉帳請填寫帳號後五碼', [{ field: 'transfer_last5', message: '5 位數字' }]);
     const rawItems = Array.isArray(v.value.items) ? v.value.items : [];
     if (!rawItems.length || rawItems.length > 20) return bad(res, '訂單商品數量不正確', [{ field: 'items', message: '1–20 項' }]);
 

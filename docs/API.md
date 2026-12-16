@@ -97,6 +97,8 @@ POST /api/v1/consultations
 POST /api/v1/orders
 { "items": [{ "product_id": "prd-1", "qty": 2 }], "contact": "0912345678", "pickup": "pickup", "note": "" }
 → 201 { "order_no": "O-…", "total": 300, "status": "pending", "items": [...] }
+
+訂單欄位：`items`（必填）、`contact`（手機，必填）、`name`（稱謂）、`pickup`（`pickup` 現場取貨／`delivery` 郵寄或超商店到店）、`address`（郵寄時必填）、`payment`（`cash` 現金／`online` 線上支付／`transfer` 轉帳）、`transfer_last5`（轉帳時必填，5 位數字）、`note`。示範版本不會收款。
 ```
 
 ### 電子報與聯絡
