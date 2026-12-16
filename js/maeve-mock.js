@@ -8,7 +8,7 @@
 (function (global) {
   'use strict';
 
-  const STORE_KEY = 'fch-maeve-v2';
+  const STORE_KEY = 'fch-maeve-v3';
   const DEMO_FILES = { home: 'data/demo/homepage.json', feat: 'data/demo/features.json' };
   const COLLECTIONS = [
     'posts', 'events', 'rsvps', 'testing_locations', 'testing_slots', 'appointments',

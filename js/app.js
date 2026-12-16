@@ -461,6 +461,50 @@
     btn.disabled = false;
   };
 
+  /* 同一款商品（group）的各尺寸合併成一列；沒有尺寸的商品維持原本的加入按鈕 */
+  function renderProductRows(items, c) {
+    const groups = [];
+    const byKey = {};
+    for (const p of items) {
+      const key = p.group || p.id;
+      if (!byKey[key]) { byKey[key] = { name: p.group_name || p.name, description: p.description, price: p.price, variants: [] }; groups.push(byKey[key]); }
+      byKey[key].variants.push(p);
+    }
+    return groups.map((g) => {
+      const inCartOf = (id) => (c.find((x) => x.product_id === id) || {}).qty || 0;
+      if (g.variants.length === 1 && !g.variants[0].size) {
+        const p = g.variants[0];
+        const inCart = inCartOf(p.id);
+        return `<li class="prod">
+          <div>
+            <h3>${esc(p.name)}</h3>
+            <p class="muted">${esc(p.description || '')}</p>
+          </div>
+          <div class="prod-buy">
+            <span class="price">${money(p.price)}</span>
+            ${p.stock > 0
+              ? `<button class="btn small" data-action="addCart" data-id="${esc(p.id)}" data-max="${p.stock}">加入購物車${inCart ? `（${inCart}）` : ''}</button>`
+              : '<span class="status warn">已售完</span>'}
+          </div>
+        </li>`;
+      }
+      return `<li class="prod prod-sized">
+        <div>
+          <h3>${esc(g.name)}</h3>
+          <p class="muted">${esc(g.description || '')}</p>
+        </div>
+        <div class="prod-buy"><span class="price">${money(g.price)}</span></div>
+        <div class="sizes" role="group" aria-label="${esc(g.name)} 尺寸">
+          ${g.variants.map((v) => {
+            const inCart = inCartOf(v.id);
+            return `<button class="slot" type="button" data-action="addCart" data-id="${esc(v.id)}" data-max="${v.stock}" ${v.stock > 0 ? '' : 'disabled'}>
+              ${esc(v.size)}<small>${v.stock > 0 ? `剩 ${v.stock}` : '已售完'}${inCart ? ` · 已選 ${inCart}` : ''}</small></button>`;
+          }).join('')}
+        </div>
+      </li>`;
+    }).join('');
+  }
+
   /* ---------- 頁面：義賣商店 ---------- */
   async function viewStore(seq) {
     const { items } = await api.products();
@@ -470,21 +514,7 @@
       <div class="view-title"><h1>義賣小物</h1></div>
       <p class="muted">義賣所得將用於社群服務，感謝你的支持。以下為示範商品，品項與價格取自單位表單；示範版本不會收款或寄出商品。</p>
       <ul class="prod-list">
-        ${items.map((p) => {
-          const inCart = (c.find((x) => x.product_id === p.id) || {}).qty || 0;
-          return `<li class="prod">
-            <div>
-              <h3>${esc(p.name)}</h3>
-              <p class="muted">${esc(p.description || '')}</p>
-            </div>
-            <div class="prod-buy">
-              <span class="price">${money(p.price)}</span>
-              ${p.stock > 0
-                ? `<button class="btn small" data-action="addCart" data-id="${esc(p.id)}" data-max="${p.stock}">加入購物車${inCart ? `（${inCart}）` : ''}</button>`
-                : '<span class="status warn">已售完</span>'}
-            </div>
-          </li>`;
-        }).join('')}
+        ${renderProductRows(items, c)}
       </ul>`;
     renderCartBar();
   }
@@ -534,7 +564,7 @@
           <label class="radio"><input type="radio" name="payment" value="transfer"> 轉帳 <span class="hint">（示範版不顯示帳號）</span></label>
         </fieldset>
         <label>轉帳後五碼 <span class="hint">選擇轉帳時請填寫帳號後五碼</span><input name="transfer_last5" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" placeholder="12345"></label>
-        <label>備註 <span class="hint">例如 T-shirt 尺寸（XS、S、L、XL、2L）、希望取貨時間</span><textarea name="note" maxlength="300"></textarea></label>
+        <label>備註 <span class="hint">例如希望取貨時間、其他需求</span><textarea name="note" maxlength="300"></textarea></label>
         <p class="notice warn">示範版本不會收款，也不會寄出商品。正式上線時，付款與取貨資訊由單位公告提供。</p>
         <button class="btn block" type="submit">送出訂單</button>
       </form></div>`;

@@ -170,22 +170,116 @@
     },
     {
       "id": "prd-5",
-      "name": "【示範】彩虹迎曦門 Logo T-Shirt（穿搭示意 A）",
+      "name": "【示範】彩虹迎曦門 Logo T-Shirt（穿搭示意 A）／XS",
+      "group_name": "【示範】彩虹迎曦門 Logo T-Shirt（穿搭示意 A）",
+      "group": "tshirt-a",
+      "size": "XS",
       "price": 400,
-      "stock": 20,
+      "stock": 5,
       "image": null,
-      "description": "示範商品。尺寸：XS、S、L、XL、2L，請於備註填寫。"
+      "description": "示範商品。請選擇尺寸後加入購物車。"
     },
     {
       "id": "prd-6",
-      "name": "【示範】彩虹迎曦門 Logo T-Shirt（穿搭示意 B）",
+      "name": "【示範】彩虹迎曦門 Logo T-Shirt（穿搭示意 A）／S",
+      "group_name": "【示範】彩虹迎曦門 Logo T-Shirt（穿搭示意 A）",
+      "group": "tshirt-a",
+      "size": "S",
       "price": 400,
-      "stock": 20,
+      "stock": 5,
       "image": null,
-      "description": "示範商品。尺寸：XS、S、L、XL、2L，請於備註填寫。"
+      "description": "示範商品。請選擇尺寸後加入購物車。"
     },
     {
       "id": "prd-7",
+      "name": "【示範】彩虹迎曦門 Logo T-Shirt（穿搭示意 A）／L",
+      "group_name": "【示範】彩虹迎曦門 Logo T-Shirt（穿搭示意 A）",
+      "group": "tshirt-a",
+      "size": "L",
+      "price": 400,
+      "stock": 5,
+      "image": null,
+      "description": "示範商品。請選擇尺寸後加入購物車。"
+    },
+    {
+      "id": "prd-8",
+      "name": "【示範】彩虹迎曦門 Logo T-Shirt（穿搭示意 A）／XL",
+      "group_name": "【示範】彩虹迎曦門 Logo T-Shirt（穿搭示意 A）",
+      "group": "tshirt-a",
+      "size": "XL",
+      "price": 400,
+      "stock": 5,
+      "image": null,
+      "description": "示範商品。請選擇尺寸後加入購物車。"
+    },
+    {
+      "id": "prd-9",
+      "name": "【示範】彩虹迎曦門 Logo T-Shirt（穿搭示意 A）／2L",
+      "group_name": "【示範】彩虹迎曦門 Logo T-Shirt（穿搭示意 A）",
+      "group": "tshirt-a",
+      "size": "2L",
+      "price": 400,
+      "stock": 5,
+      "image": null,
+      "description": "示範商品。請選擇尺寸後加入購物車。"
+    },
+    {
+      "id": "prd-10",
+      "name": "【示範】彩虹迎曦門 Logo T-Shirt（穿搭示意 B）／XS",
+      "group_name": "【示範】彩虹迎曦門 Logo T-Shirt（穿搭示意 B）",
+      "group": "tshirt-b",
+      "size": "XS",
+      "price": 400,
+      "stock": 5,
+      "image": null,
+      "description": "示範商品。請選擇尺寸後加入購物車。"
+    },
+    {
+      "id": "prd-11",
+      "name": "【示範】彩虹迎曦門 Logo T-Shirt（穿搭示意 B）／S",
+      "group_name": "【示範】彩虹迎曦門 Logo T-Shirt（穿搭示意 B）",
+      "group": "tshirt-b",
+      "size": "S",
+      "price": 400,
+      "stock": 5,
+      "image": null,
+      "description": "示範商品。請選擇尺寸後加入購物車。"
+    },
+    {
+      "id": "prd-12",
+      "name": "【示範】彩虹迎曦門 Logo T-Shirt（穿搭示意 B）／L",
+      "group_name": "【示範】彩虹迎曦門 Logo T-Shirt（穿搭示意 B）",
+      "group": "tshirt-b",
+      "size": "L",
+      "price": 400,
+      "stock": 5,
+      "image": null,
+      "description": "示範商品。請選擇尺寸後加入購物車。"
+    },
+    {
+      "id": "prd-13",
+      "name": "【示範】彩虹迎曦門 Logo T-Shirt（穿搭示意 B）／XL",
+      "group_name": "【示範】彩虹迎曦門 Logo T-Shirt（穿搭示意 B）",
+      "group": "tshirt-b",
+      "size": "XL",
+      "price": 400,
+      "stock": 5,
+      "image": null,
+      "description": "示範商品。請選擇尺寸後加入購物車。"
+    },
+    {
+      "id": "prd-14",
+      "name": "【示範】彩虹迎曦門 Logo T-Shirt（穿搭示意 B）／2L",
+      "group_name": "【示範】彩虹迎曦門 Logo T-Shirt（穿搭示意 B）",
+      "group": "tshirt-b",
+      "size": "2L",
+      "price": 400,
+      "stock": 0,
+      "image": null,
+      "description": "示範商品。請選擇尺寸後加入購物車。"
+    },
+    {
+      "id": "prd-15",
       "name": "【示範】HIV 唾液自我篩檢試劑",
       "price": 200,
       "stock": 15,
