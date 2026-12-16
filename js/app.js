@@ -35,10 +35,10 @@
       el = document.createElement('div');
       el.id = 'toast';
       el.setAttribute('role', 'status');
-      el.style.cssText = 'position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:60;max-width:90vw;padding:10px 16px;color:var(--on-ink);background:var(--ink);letter-spacing:.06em;transition:opacity .3s';
+      el.style.cssText = 'z-index:60;max-width:90vw;transition:opacity .3s';
       document.body.appendChild(el);
     }
-    el.style.background = kind === 'err' ? 'var(--shu)' : 'var(--ink)';
+    el.className = kind === 'err' ? 'toast err' : 'toast';
     el.textContent = msg;
     el.style.opacity = '1';
     clearTimeout(el._t);
@@ -504,6 +504,7 @@
     let bar = $('#cart-bar');
     const items = cart.get();
     const count = items.reduce((a, b) => a + b.qty, 0);
+    document.body.classList.toggle('has-cart', count > 0);
     if (!count) { if (bar) bar.remove(); return; }
     if (!bar) { bar = document.createElement('div'); bar.id = 'cart-bar'; bar.className = 'cart-bar'; document.body.appendChild(bar); }
     bar.innerHTML = `<span>購物車 ${count} 件</span><button class="btn" data-action="openCart">結帳</button>`;

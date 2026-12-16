@@ -341,3 +341,43 @@ dialog::backdrop { background: rgba(31, 24, 38, .6); }
 .chat-form { display: flex; gap: 0; border-top: 1px solid var(--hair); }
 .chat-form input { border: 0; border-radius: 0; min-height: 48px; flex: 1; }
 .chat-form .btn { min-height: 48px; border: 0; }
+
+/* ---- 手機版優化 ---- */
+/* 觸控目標至少 44px，文字不擠壓 */
+@media (max-width: 959px) {
+  .topbar { position: static; }
+  .topbar-inner { padding: 10px 12px; }
+  .brand strong { font-size: 1.02rem; }
+  .tabbar { overflow: hidden; }
+  .tabbar a { min-height: 44px; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 6px 2px; font-size: .76rem; letter-spacing: 0; }
+  .chip { min-height: 44px; display: inline-flex; align-items: center; }
+  .tab { min-height: 44px; display: inline-flex; align-items: center; }
+  .admin-tabs .tab-btn { min-height: 44px; display: inline-flex; align-items: center; }
+  .quick-exit { min-height: 36px; padding: 6px 10px; }
+  .icon-btn { min-height: 36px; padding: 4px 9px; }
+  .demo-badge { align-self: center; }
+  main { padding-bottom: 120px; }
+  .section-head { flex-wrap: wrap; }
+  .services a { min-height: 44px; display: flex; align-items: center; }
+  .footer { padding-bottom: 120px; }
+  .chat-fab { min-height: 44px; min-width: 44px; right: 12px; bottom: 66px; }
+  body.has-cart .chat-fab { bottom: 124px; }
+  body.has-cart .chat-panel { bottom: 178px; }
+  .cart-bar { bottom: 52px; min-height: 56px; }
+  .chat-panel { bottom: 116px; left: 12px; right: 12px; }
+}
+@media (max-width: 380px) {
+  .brand span { display: none; }
+  .topbar-actions { gap: 6px; }
+  .quick-exit { padding: 6px 8px; font-size: .8rem; }
+}
+@media (max-width: 959px) {
+  .rows li { padding: 4px 0; }
+  .rows a { display: block; padding: 10px 0; }
+  .list a { min-height: 44px; display: flex; align-items: center; }
+}
+
+/* ---- 提示訊息 ---- */
+.toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 60; max-width: 90vw; padding: 10px 16px; color: var(--paper); background: var(--ink); letter-spacing: .06em; font-weight: 700; box-shadow: 0 4px 16px rgba(31,24,38,.25); }
+.toast.err { background: var(--alert); color: #fff; }
+body.has-cart .toast { bottom: 132px; }
