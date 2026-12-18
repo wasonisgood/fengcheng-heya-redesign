@@ -1930,6 +1930,8 @@
     render();
   }
   boot().catch((e) => {
-    view(`<div class="notice err"><p>無法啟動：${esc(e.message)}</p><p>請確認 data/demo 與 js/config.js 設定。</p></div>`);
+    view(`<div class="notice err"><h1 tabindex="-1">網站暫時沒有載入成功</h1><p>${esc(e.message)}</p>
+      <p>通常重新整理就會好。如果一直出現，可以先撥 0800-010-569。</p>
+      <p class="row"><button class="btn primary" type="button" onclick="location.reload()">重新整理</button><a class="btn ghost" href="tel:0800010569">撥 0800-010-569</a></p></div>`);
   });
 })();

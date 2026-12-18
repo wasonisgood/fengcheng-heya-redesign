@@ -35,9 +35,18 @@
   }
 
   async function fetchJson(url) {
-    const res = await fetch(url, { cache: 'no-cache' });
-    if (!res.ok) throw new Error(`無法讀取示範資料：${url}`);
-    return res.json();
+    let lastErr;
+    for (let i = 0; i < 3; i += 1) {
+      try {
+        const res = await fetch(i === 0 ? url : `${url}?t=${Date.now()}`);
+        if (!res.ok) throw new Error(`無法讀取示範資料（${res.status}）：${url}`);
+        return await res.json();
+      } catch (e) {
+        lastErr = e;
+        await new Promise((r) => setTimeout(r, 400 * (i + 1)));
+      }
+    }
+    throw new Error(`示範資料讀取失敗（${lastErr && lastErr.message}），請重新整理頁面`);
   }
 
   function buildSeed(home, feat) {
