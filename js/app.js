@@ -740,8 +740,8 @@
         <div class="guide-main">
           <section class="tool-form" aria-labelledby="clock-h">
             <h2 id="clock-h">算算還剩多少時間</h2>
-            <form class="row" data-form="pep" style="align-items:flex-end">
-              <label class="field" style="flex:1;min-width:220px">事情大約發生在<input type="datetime-local" name="at" required max="${esc(local)}"></label>
+            <form class="tool-row" data-form="pep">
+              <label class="field">事情大約發生在<span class="hint">點一下選日期與時間</span><input type="datetime-local" name="at" required max="${esc(local)}"></label>
               <button class="btn urgent" type="submit">計算</button>
             </form>
             <div id="pep-out" aria-live="polite"></div>
