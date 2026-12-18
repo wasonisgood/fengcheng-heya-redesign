@@ -259,41 +259,34 @@
     const events = (home.upcoming_events || []).slice(0, 3);
     view(`
       <section class="hero" aria-labelledby="hero-h">
-        <p class="eyebrow">匿名・免費・友善的社群服務</p>
-        <h1 id="hero-h">不必實名，<br>也能好好照顧自己。</h1>
-        <p class="lead">篩檢預約、匿名諮詢、活動與互助團體，都能從這裡開始。</p>
-        <div class="cta">
-          <a class="btn on-dark" href="#/testing">預約篩檢</a>
-          <a class="btn ghost-on-dark" href="#/consult">匿名諮詢</a>
+        <p class="kicker">新竹・同志社群服務</p>
+        <h1 class="hero-title" id="hero-h">不必實名，<br>也能好好<em>照顧</em><br>自己。</h1>
+        <div class="hero-foot">
+          <p class="lead">匿名篩檢、匿名諮詢、互助團體與社群活動。免費，不問你是誰。</p>
+          <div class="cta">
+            <a class="btn lg" href="#/testing">預約篩檢 →</a>
+            <a class="btn ghost lg" href="#/consult">匿名諮詢</a>
+          </div>
         </div>
-        <svg class="hero-art" viewBox="0 0 420 300" aria-hidden="true" focusable="false">
-          <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <path d="M0 120C80 60 160 60 230 110S340 170 420 110"/>
-            <path d="M0 175C80 115 170 125 240 175S350 225 420 180" opacity=".7"/>
-            <path d="M40 240C110 190 200 200 270 250S360 290 420 255" opacity=".5"/>
-            <path d="M318 0V300M334 0V300" stroke-width="3"/>
-            <path d="M310 70h32M310 150h32M310 222h32" stroke-width="2.5"/>
-          </g>
-          <path d="M334 96c34-16 56-6 70 10-34 12-56 6-70-10z" fill="currentColor" opacity=".55"/>
-          <path d="M334 170c-34-14-56-4-68 12 34 10 56 4 68-12z" fill="currentColor" opacity=".45"/>
-        </svg>
       </section>
 
       <section class="hotline-band" aria-labelledby="hot-h">
-        <h2 id="hot-h">需要立即協助？</h2>
-        <div class="hotlines">${(home.hotlines || []).map(hotlineCard).join('')}</div>
+        <h2 id="hot-h">需要立即協助</h2>
+        <div class="hotlines">
+          ${(home.hotlines || []).map(hotlineCard).join('')}
+          <a class="hotline" href="tel:119"><strong>119</strong><span>緊急狀況</span></a>
+        </div>
       </section>
 
       <section class="section" aria-labelledby="svc-h">
-        <div class="section-head"><h2 id="svc-h">服務</h2></div>
-        <div class="service-grid">
-          ${SERVICES.map((s) => `<a class="service" href="${s.href}">
-            <span class="service-ico">${icon(s.icon)}</span>
-            <span class="service-title">${esc(s.title)}</span>
-            <span class="service-desc">${esc(s.desc)}</span>
-            <span class="service-go">${icon('arrow')}</span>
-          </a>`).join('')}
-        </div>
+        <div class="section-head"><h2 id="svc-h">我們能做的事</h2></div>
+        <ol class="index">
+          ${SERVICES.map((s, i) => `<li><a href="${s.href}">
+            <span class="index-no">${String(i + 1).padStart(2, '0')}</span>
+            <span><span class="index-title">${esc(s.title)}</span><span class="index-desc">${esc(s.desc)}</span></span>
+            <span class="index-go" aria-hidden="true">→</span>
+          </a></li>`).join('')}
+        </ol>
       </section>
 
       <div class="two-col">
@@ -1264,7 +1257,14 @@
   }
 
   function notFound() {
-    view(`<div class="empty" style="margin-top:12px">找不到這個頁面。<br><a href="#/">回首頁</a></div>`);
+    view(`<section class="hero" aria-labelledby="nf-h">
+      <p class="kicker">404</p>
+      <h1 class="hero-title" id="nf-h" tabindex="-1">這裡<br>什麼都<em>沒有</em>。</h1>
+      <div class="hero-foot">
+        <p class="lead">網址可能打錯了，或這個頁面已經移走。</p>
+        <div class="cta"><a class="btn lg" href="#/">回首頁 →</a><button class="btn ghost lg" type="button" data-action="openSearch">搜尋本站</button></div>
+      </div>
+    </section>`);
   }
 
   async function render() {
