@@ -1,6 +1,6 @@
 /* 最小化離線快取：應用殼層採「快取優先」，示範資料採「網路優先」。
  * 注意：不快取 API 回應，避免個人化的預約/諮詢資料留在快取中。 */
-const CACHE = 'fch-shell-v4';
+const CACHE = 'fch-shell-v5';
 const SHELL = ['./', 'index.html', 'css/styles.css', 'js/config.js', 'js/api.js', 'js/maeve-mock.js', 'js/app.js', 'icon.svg', 'manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
