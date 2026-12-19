@@ -308,7 +308,7 @@ body { overflow-x: clip; }
 .door .lamp { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
 .door.is-open .lamp { background: var(--pink); }
 .wordmark { margin: 0; line-height: .86; letter-spacing: 0; }
-.wm-latin { display: block; font-family: var(--display); font-weight: 900; font-stretch: 120%; font-size: clamp(3.2rem, 14.2vw, 12.5rem); letter-spacing: -.035em; white-space: nowrap; color: var(--ink); }
+.wm-latin { display: block; font-family: var(--display); font-weight: 900; font-stretch: 120%; font-size: clamp(2.5rem, 11.2vw, 10.25rem); letter-spacing: -.035em; white-space: nowrap; color: var(--ink); }
 .wm-latin span { display: inline-block; font-stretch: inherit; }
 .wm-zh { display: block; font-size: clamp(2.25rem, 8.6vw, 6.25rem); font-weight: 900; letter-spacing: .14em; margin-top: .22em; color: var(--ink); }
 .hero-line { font-size: clamp(1.0625rem, 1.6vw, 1.3125rem); max-width: 30em; margin: 26px 0 26px; color: var(--ink-2); line-height: 1.7; }
@@ -323,7 +323,7 @@ body { overflow-x: clip; }
 @keyframes gust {
   0%, 100% { font-stretch: 120%; transform: translateY(0); }
   45% { font-stretch: 74%; transform: translateY(-.03em); }
-  70% { font-stretch: 138%; transform: translateY(.01em); }
+  70% { font-stretch: 130%; transform: translateY(.01em); }
 }
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 
