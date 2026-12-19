@@ -580,18 +580,96 @@
         <td>${['paid', 'shipped', 'cancelled'].map((v) => `<button class="btn ghost mini" data-act="orderStatus" data-id="${esc(o.id)}" data-value="${v}" ${o.status === v ? 'disabled' : ''}>${TEXT[v]}</button>`).join(' ')}</td></tr>`).join('');
     return `${head('義賣訂單', '取消訂單會把庫存加回。')}${tableOf(['訂單', '商品', '金額', '聯絡', '狀態', '操作'], rows)}`;
   };
+  /* ---------- 文章（新增、檢視、編輯、刪除） ---------- */
+  const POST_TYPES = [['announcement', '公告'], ['press', '新聞稿'], ['report', '活動報導'], ['column', '健康專欄']];
+  const POST_TYPE_TEXT = Object.fromEntries(POST_TYPES);
+  const POST_PAGE = 30;
+  let postFilter = { q: '', status: '', type: '', shown: POST_PAGE };
+  const postSub = () => (location.hash.match(/^#\/posts\/([^/?#]+)/) || [])[1] || '';
+  const dateKey = (iso) => (iso ? O.dayKey(iso) : '');
+  const postStatusBtns = (p) => [
+    p.status !== 'published' ? `<button class="btn mini" data-act="postStatus" data-id="${esc(p.id)}" data-value="published">發布</button>` : '',
+    p.status === 'published' ? `<button class="btn ghost mini" data-act="postStatus" data-id="${esc(p.id)}" data-value="draft">改回草稿</button>` : '',
+    p.status !== 'archived' ? `<button class="btn ghost mini" data-act="postStatus" data-id="${esc(p.id)}" data-value="archived">封存</button>` : '',
+  ].join(' ');
+
   pages.posts = async () => {
-    const { items } = await api.admin.list(token, 'posts', {});
-    const rows = items.slice(0, 60).map((p) => `<tr><td>${esc(p.title)}</td><td>${esc(p.type)}</td><td><span class="status">${esc(TEXT[p.status] || p.status)}</span></td>
-      <td>${p.status !== 'published' ? `<button class="btn mini" data-act="publish" data-id="${esc(p.id)}">發布</button>` : '<span class="muted">已發布</span>'}</td></tr>`).join('');
-    return `${head('文章', '新文章先存成草稿，確認後再發布。')}
-      <details class="o-block o-new"><summary>新增文章</summary><form class="o-form" data-form="newpost">
-        <label class="field o-span">標題<input name="title" required maxlength="200"></label>
-        <label class="field">類型<select name="type"><option value="announcement">最新消息</option><option value="press">新聞稿</option><option value="report">活動報導</option><option value="column">健康專欄</option></select></label>
-        <label class="field o-span">內文<textarea name="body" maxlength="20000" rows="6"></textarea></label>
-        <button class="btn primary" type="submit">儲存草稿</button></form></details>
-      ${tableOf(['標題', '類型', '狀態', '操作'], rows)}`;
+    const sub = postSub();
+    if (sub) return postEditor(sub === 'new' ? null : decodeURIComponent(sub));
+    const { items: all } = await api.admin.list(token, 'posts', {});
+    const count = (s) => all.filter((p) => !s || p.status === s).length;
+    const q = postFilter.q.toLowerCase();
+    const items = all.filter((p) => (!postFilter.status || p.status === postFilter.status)
+      && (!postFilter.type || p.type === postFilter.type)
+      && (!q || `${p.title} ${p.body || ''} ${(p.tags || []).join(' ')}`.toLowerCase().includes(q)));
+    const shown = items.slice(0, postFilter.shown);
+    const rows = shown.map((p) => `<tr>
+      <td><a class="o-post-title" href="#/posts/${encodeURIComponent(p.id)}">${esc(p.title) || '<span class="muted">（未命名）</span>'}</a>${(p.tags || []).length ? `<br><small class="muted">${esc(p.tags.join('、'))}</small>` : ''}</td>
+      <td>${esc(POST_TYPE_TEXT[p.type] || p.type)}</td>
+      <td><span class="status s-${esc(p.status)}">${esc(TEXT[p.status] || p.status)}</span></td>
+      <td class="num">${p.published_at ? esc(fmtDate(dateKey(p.published_at))) : '—'}</td>
+      <td class="o-actions"><a class="btn ghost mini" href="#/posts/${encodeURIComponent(p.id)}">編輯</a> ${postStatusBtns(p)}
+        <button class="btn danger mini" data-act="postDel" data-id="${esc(p.id)}">刪除</button></td></tr>`).join('');
+    const seg = [['', '全部'], ['draft', '草稿'], ['published', '已發布'], ['archived', '封存']]
+      .map(([k, t]) => `<button type="button" data-act="postSeg" data-value="${k}" aria-pressed="${postFilter.status === k}">${t} <span class="num">${count(k)}</span></button>`).join('');
+    return `${head('文章', '草稿和封存的文章不會出現在前台。發布後會出現在「部屋公告」。', '<a class="btn primary" href="#/posts/new">新增文章</a>')}
+      <section class="o-block o-filter">
+        <div class="seg" role="group" aria-label="狀態">${seg}</div>
+        <form class="o-inline" data-form="postFilter" role="search">
+          <input name="q" type="search" value="${esc(postFilter.q)}" placeholder="搜尋標題、內文、標籤" aria-label="搜尋文章">
+          <select name="type" aria-label="類型">${opt('', '所有類型', postFilter.type)}${POST_TYPES.map(([k, t]) => opt(k, t, postFilter.type)).join('')}</select>
+          <button class="btn mini" type="submit">搜尋</button>
+          ${postFilter.q || postFilter.type ? '<button class="btn ghost mini" type="button" data-act="postClear">清除</button>' : ''}
+        </form>
+        <p class="muted o-count">共 ${items.length} 篇${items.length > shown.length ? `，顯示前 ${shown.length} 篇` : ''}</p>
+      </section>
+      ${items.length ? tableOf(['標題', '類型', '狀態', '發布日', '操作'], rows) : empty(postFilter.q || postFilter.type || postFilter.status ? '沒有符合條件的文章。換個關鍵字或清除篩選。' : '還沒有文章。按「新增文章」寫第一篇。')}
+      ${items.length > shown.length ? `<p><button class="btn ghost" data-act="postMore">再顯示 ${Math.min(POST_PAGE, items.length - shown.length)} 篇</button></p>` : ''}`;
   };
+
+  async function postEditor(id) {
+    let p = { title: '', type: 'announcement', status: 'draft', body: '', tags: [], source_href: '', published_at: null };
+    if (id) {
+      const { items } = await api.admin.list(token, 'posts', {});
+      p = items.find((x) => x.id === id);
+      if (!p) return `${head('找不到這篇文章', '它可能已經被刪除了。')}<p><a class="btn ghost" href="#/posts">回文章列表</a></p>`;
+    }
+    const preview = p.status === 'published' ? `<a class="btn ghost" href="index.html#/news/${encodeURIComponent(p.id)}" target="_blank" rel="noopener">在前台查看</a>` : '';
+    return `${head(id ? '編輯文章' : '新增文章', id ? `最後更新 ${fmt(p.updated_at)}` : '可以先存成草稿，之後再發布。發布日沒填會用今天。', '<a class="btn ghost" href="#/posts">回文章列表</a>')}
+      <div class="o-split o-post-edit">
+        <form class="o-block o-form" data-form="post" data-id="${esc(id || '')}">
+          <label class="field o-span">標題<input name="title" required maxlength="200" value="${esc(p.title)}"></label>
+          <label class="field">類型<select name="type">${POST_TYPES.map(([k, t]) => opt(k, t, p.type)).join('')}</select></label>
+          <label class="field">狀態<select name="status">${opt('draft', '草稿', p.status)}${opt('published', '已發布', p.status)}${opt('archived', '封存', p.status)}</select></label>
+          <label class="field">發布日<input name="published_at" type="date" value="${esc(dateKey(p.published_at))}" title="發布時沒填會用今天"></label>
+          <label class="field">標籤<input name="tags" value="${esc((p.tags || []).join('、'))}" placeholder="用頓號或逗號分隔"></label>
+          <label class="field o-span">原文連結<input name="source_href" type="url" value="${esc(p.source_href || '')}" placeholder="https://"></label>
+          <label class="field o-span">內文<textarea name="body" maxlength="20000" rows="14">${esc(p.body || '')}</textarea></label>
+          <div class="row o-span"><button class="btn primary" type="submit">${id ? '儲存變更' : '建立文章'}</button>${preview}
+            ${id ? `<button class="btn danger" type="button" data-act="postDel" data-id="${esc(id)}">刪除這篇</button>` : ''}</div>
+        </form>
+        <aside class="o-block o-preview" aria-label="預覽"><h2>預覽</h2>
+          <article class="article"><span class="news-kind" id="pv-kind">${esc(POST_TYPE_TEXT[p.type] || '')}</span>
+            <h3 id="pv-title">${esc(p.title) || '（標題）'}</h3><div class="body" id="pv-body">${esc(p.body || '')}</div></article></aside>
+      </div>`;
+  }
+  const postPreview = (f) => {
+    const t = $('#pv-title'); if (!t) return;
+    t.textContent = f.elements.title.value || '（標題）';
+    $('#pv-body').textContent = f.elements.body.value;
+    $('#pv-kind').textContent = POST_TYPE_TEXT[f.elements.type.value] || '';
+  };
+  function readPost(f) {
+    const v = (n) => f.elements[n].value.trim();
+    const status = v('status');
+    const day = v('published_at');
+    let published_at = day ? new Date(`${day}T09:00:00+08:00`).toISOString() : null;
+    if (status === 'published' && !published_at) published_at = new Date().toISOString();
+    const href = v('source_href');
+    if (href && !/^https?:\/\//i.test(href)) throw new Error('原文連結要以 http:// 或 https:// 開頭');
+    return { title: v('title'), type: v('type'), status, published_at, body: f.elements.body.value, source_href: href || null,
+      tags: v('tags').split(/[、,，]/).map((s) => s.trim()).filter(Boolean) };
+  }
   pages.products = async () => {
     const { items } = await api.admin.list(token, 'products', {});
     const rows = items.map((p) => `<tr><td>${esc(p.name)}</td><td class="num">NT$ ${esc(p.price)}</td>
@@ -646,9 +724,30 @@
       if (act === 'consultStatus') await api.admin.update(token, 'consultations', id, { status: value });
       if (act === 'apptStatus') await api.admin.action(token, `appointments/${id}/status`, { status: value });
       if (act === 'orderStatus') await api.admin.action(token, `orders/${id}/status`, { status: value });
-      if (act === 'publish') await api.admin.action(token, `posts/${id}/publish`, {});
+      if (act === 'postSeg') { postFilter = { ...postFilter, status: value, shown: POST_PAGE }; return render(); }
+      if (act === 'postClear') { postFilter = { ...postFilter, q: '', type: '', shown: POST_PAGE }; return render(); }
+      if (act === 'postMore') { postFilter.shown += POST_PAGE; return render(); }
+      if (act === 'postStatus') {
+        const { items } = await api.admin.list(token, 'posts', {});
+        const p = items.find((x) => x.id === id) || {};
+        await api.admin.update(token, 'posts', id, value === 'published' ? { status: value, published_at: p.published_at || new Date().toISOString() } : { status: value });
+        return after({ published: '已發布', draft: '已改回草稿', archived: '已封存' }[value]);
+      }
+      if (act === 'postDel') {
+        const { items } = await api.admin.list(token, 'posts', {});
+        const p = items.find((x) => x.id === id);
+        if (!window.confirm(`要刪除「${p ? p.title : '這篇文章'}」嗎？刪除後無法復原。`)) return;
+        await api.admin.remove(token, 'posts', id);
+        if (postSub()) { location.hash = '#/posts'; toast('已刪除'); return; }
+        return after('已刪除');
+      }
       after('已更新');
     } catch (err) { toast(errMsg(err), true); }
+  });
+
+  document.addEventListener('input', (e) => {
+    const f = e.target.form;
+    if (f && f.dataset.form === 'post') postPreview(f);
   });
 
   document.addEventListener('change', (e) => {
@@ -696,7 +795,16 @@
         case 'reportRange': if (!v('from') || !v('to') || v('from') > v('to')) throw new Error('請選正確的起訖日期'); reportRange = [v('from'), v('to'), '']; return render();
         case 'chatTest': { const r = CHAT.answer(v('q'), readChatForm()); $('#chat-test-out').innerHTML = `<div class="chat-msg${r.crisis ? ' crisis' : ''}">${esc(r.a)}${r.label ? `<br><span class="muted">連到：${esc(r.label)}</span>` : ''}${r.matched ? `<br><small class="muted">比對到：${esc(r.matched)}</small>` : ''}</div>`; return; }
         case 'reply': await api.admin.action(token, `consultations/${f.dataset.id}/reply`, { body: v('body') }); return after('已送出回覆');
-        case 'newpost': await api.admin.create(token, 'posts', { title: v('title'), type: v('type'), body: v('body'), status: 'draft', tags: [] }); return after('已儲存草稿');
+        case 'postFilter': postFilter = { ...postFilter, q: v('q'), type: v('type'), shown: POST_PAGE }; return render();
+        case 'post': {
+          const body = readPost(f);
+          if (!body.title) throw new Error('請填標題');
+          if (f.dataset.id) { await api.admin.update(token, 'posts', f.dataset.id, body); return after('已儲存變更'); }
+          const rec = await api.admin.create(token, 'posts', body);
+          toast(body.status === 'published' ? '已建立並發布' : '已建立草稿');
+          location.hash = `#/posts/${encodeURIComponent(rec.id)}`;
+          return;
+        }
         case 'stock': await api.admin.update(token, 'products', f.dataset.id, { stock: num('stock') }); return after('庫存已更新');
         default: return undefined;
       }
