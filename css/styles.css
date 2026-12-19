@@ -1234,3 +1234,21 @@ body.office .login[hidden] { display: none; }
   .office-main { padding: 0; }
   .report { border: 0; padding: 0; }
 }
+
+/* 文章管理 */
+.o-filter { display: grid; gap: 12px; }
+.o-filter .o-inline select { min-height: 40px; padding: 6px 10px; border: 1.5px solid var(--line-2); border-radius: var(--r-plate); background: var(--surface); }
+.o-count { margin: 0; font-size: .875rem; }
+.o-post-title { font-weight: 800; color: var(--ink); }
+.o-post-title:hover { color: var(--pink); }
+.o-actions { white-space: nowrap; }
+.o-actions .btn { margin: 2px 0; }
+.status.s-published { background: var(--ok-tint); color: var(--ok); }
+.status.s-archived { background: var(--paper-2); color: var(--muted, var(--ink-2)); text-decoration: line-through; }
+.o-post-edit { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+.o-post-edit textarea { min-height: 18em; font: inherit; font-weight: 400; line-height: 1.7; }
+.o-preview { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+.o-preview h2 { font-size: .9375rem; margin: 0 0 12px; color: var(--ink-2); }
+.o-preview h3 { font-size: 1.375rem; margin: 6px 0 12px; line-height: 1.35; }
+.o-preview .body { white-space: pre-wrap; line-height: 1.8; }
+@media (max-width: 860px) { .o-post-edit { grid-template-columns: 1fr; } .o-preview { position: static; max-height: none; } .o-actions { white-space: normal; } }
