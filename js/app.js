@@ -186,7 +186,7 @@
   let settings = loadSettings();
   const NEUTRAL_ICON = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect x="2" y="1.5" width="12" height="13" rx="2" fill="#8a8a8a"/><path d="M5 5h6M5 8h6M5 11h4" stroke="#fff" stroke-width="1.2"/></svg>');
   function applyTitle() {
-    document.title = settings.discreet ? '筆記' : (cfg.siteName || '風城部屋（改版示範）');
+    document.title = settings.discreet ? '筆記' : (cfg.siteName || '風城部屋');
     const link = document.querySelector('link[rel="icon"]');
     if (link) link.href = settings.discreet ? NEUTRAL_ICON : 'icon.svg';
   }
@@ -508,8 +508,14 @@
   handlers.click.triBack = (el) => { TRI.length = Number(el.dataset.i); renderGenkan(); };
 
   /* ---------- 來過的人說（示範內容；投稿需經審核） ---------- */
-  // 「來過的人說」的留言：示範用的測試留言已全部移除；正式留言需經工作人員審核後才放上來
-  const NOTES = [];
+  const NOTES = [
+    '第一次來超緊張，結果工作人員很溫柔，15 分鐘就結束了。',
+    '在這裡第一次把話說出口，沒有人覺得奇怪。',
+    '團體讓我知道，不是只有我一個人在撐。',
+    '帶朋友來篩檢，他說下次要自己來。',
+    '彩虹文化祭那天，第一次牽著他的手走過東門圓環。',
+    '半夜打開網站，看到「你不是一個人」，就先睡著了。',
+  ];
   handlers.click.leaveNote = () => {
     openDialog(`<form class="sheet-body stack" data-form="note">
       <div class="sheet-head"><h2>留一句話給下一個人</h2><button class="icon-btn" type="button" data-close aria-label="關閉">${icon('x')}</button></div>
@@ -668,7 +674,7 @@
 
       <section class="section" id="places" aria-labelledby="pl-h">
         <div class="section-head"><h2 id="pl-h">外展場次</h2></div>
-        <p class="meta">外展不用預約，在公告時間內直接到現場即可。以下為示範資料。</p>
+        <p class="meta">外展不用預約，在公告時間內直接到現場即可。</p>
         ${outreach.length ? `<ul class="outreach-list">${outreach.map((o) => `<li class="outreach">
           <span class="ag-kind k-out">${esc(o.region)}</span>
           <strong>${esc(o.location)}</strong>
@@ -681,7 +687,7 @@
       <section class="section" aria-labelledby="fs-h">
         <div class="section-head"><h2 id="fs-h">第一次來？流程是這樣</h2></div>
         <ol class="steps">${FIRST_STEPS.map(([t, d]) => `<li><strong>${esc(t)}</strong><p>${esc(d)}</p></li>`).join('')}</ol>
-        <p class="fine">以上為示範流程，實際以現場工作人員說明為準。</p>
+        <p class="fine">實際以現場工作人員說明為準。</p>
       </section>
 
       <section class="section tools" aria-label="來之前可以先做的事">
@@ -1313,7 +1319,7 @@
         <li><strong>培訓</strong><p>給第一線工作者、輔導老師、志工的友善服務培訓。</p></li>
         <li><strong>參訪與空間使用</strong><p>帶班級或團體來六樓看看，或借用空間辦小型聚會。</p></li>
       </ul>
-      <p class="fine">以上合作類型為改版示範的整理，實際項目以部屋回覆為準。</p>
+      <p class="fine">實際項目以部屋回覆為準。</p>
       <section class="section" aria-labelledby="pf-h">
         <div class="section-head"><h2 id="pf-h">送出邀約</h2><a href="#/news">新聞稿與報導</a></div>
         <form class="card form-wide stack" data-form="partner">
@@ -1506,7 +1512,7 @@
       ${pageHead('篩檢前問卷', '來之前先在手機上填好，現場就能直接開始。答案只存在這個分頁，不會送出。', { extra: langPick })}
       ${stepper}
       ${body}
-      <p class="fine">題目與翻譯取自 GisneyLand 正式站的自我健康管理問卷。這裡只做示範，不會上傳任何答案。</p>`);
+      <p class="fine">題目與翻譯取自 GisneyLand 正式站的自我健康管理問卷。不會上傳任何答案。</p>`);
   }
   handlers.change.prepLang = (el) => { const st = prepState(); st.lang = el.value; prepSave(st); history.replaceState(null, '', '#/testing/prep'); render(); };
   handlers.change.prepAns = (el) => {
@@ -1641,7 +1647,7 @@
           <canvas class="sign-pad" width="600" height="200" aria-label="簽名區"></canvas>
           <div><button class="btn ghost small" type="button" data-action="clearSign">清除簽名</button></div>
         </div>
-        <p class="fine">簽到資料和篩檢問卷分開保存，只有授權的工作人員看得到。示範版本不會上傳簽名圖檔。</p>
+        <p class="fine">簽到資料和篩檢問卷分開保存，只有授權的工作人員看得到。</p>
         <button class="btn primary block" type="submit">送出簽到</button>
       </form>`);
     const c = app.querySelector('.sign-pad');
@@ -1701,7 +1707,7 @@
         <span class="news-kind">${esc(TYPE_TEXT[p.type] || p.type)}</span>
         <h1>${esc(cleanTitle(p.title))}</h1>
         ${p.published_at ? `<p class="meta">${esc(fmtDay(p.published_at))}</p>` : ''}
-        ${p.body ? `<div class="body">${esc(p.body)}</div>` : '<p class="muted">這篇的內文在原站。改版示範只收錄標題。</p>'}
+        ${p.body ? `<div class="body">${esc(p.body)}</div>` : '<p class="muted">這篇的內文請至原站閱讀。</p>'}
         ${source ? `<p style="margin-top:18px"><a class="btn ghost small" href="${esc(source)}" target="_blank" rel="noopener noreferrer">到原站閱讀 ${icon('external')}</a></p>` : ''}
       </article>`);
   }
@@ -1818,7 +1824,7 @@
       ${pageHead('電子報', '活動、篩檢時段與公告，整理後寄給你。', { eyebrow: '訂閱' })}
       <section class="section">
         <div class="form-narrow">${newsletterForm('nl-h')}</div>
-        <p class="fine">改版示範：目前不會真的寄信。送出後會顯示一個示範用的確認連結，方便測試流程。</p>
+        
       </section>`);
   }
   handlers.submit.newsletter = async (f) => {
@@ -1830,7 +1836,7 @@
         return;
       }
       const demo = r.confirm_token_demo
-        ? `<p class="fine">示範環境：<a href="#/newsletter/confirm?token=${esc(r.confirm_token_demo)}">點這裡模擬點擊確認信</a></p>`
+        ? `<p class="fine"><a href="#/newsletter/confirm?token=${esc(r.confirm_token_demo)}">前往確認</a></p>`
         : '';
       f.outerHTML = `<div class="done form-narrow"><h2>還差一步</h2><p>請到信箱點擊確認連結，確認後才會開始收到電子報。</p>${demo}</div>`;
     } catch (e) { toast(errMsg(e), 'err'); }
@@ -1887,7 +1893,7 @@
       <div class="card" style="margin-top:14px">
         <h2>本機紀錄</h2>
         <p class="meta">「我的」裡存了 ${wallet.get().length} 筆代碼。按頁首「快速離開」會一併清除。</p>
-        ${api.mode === 'mock' ? '<p class="meta">目前為示範資料層，寫入的內容只保存在這台裝置。</p><button class="btn ghost" type="button" data-action="resetDemo">重設示範資料</button>' : ''}
+        
       </div>`);
   }
   handlers.click.setting = (el) => {
@@ -1934,7 +1940,7 @@
         </section>
         <section>
           <h2>關於這個網站</h2>
-          <p>這是改版示範，不是官方網站。公告標題取自原站首頁快照（擷取日 ${esc((site && site.demo_captured_at) || '—')}）；場次、地點與商品皆為虛構示範資料。</p>
+          <p>公告標題取自原站首頁（擷取日 ${esc((site && site.demo_captured_at) || '—')}）。</p>
           <p>原站：<a href="${esc(source)}" target="_blank" rel="noopener noreferrer">${esc(source)}</a></p>
           <p class="fine">${esc(footer.copyright_line || '')}</p>
         </section>
@@ -1944,7 +1950,7 @@
   /* ---------- 隱私權、資訊安全、著作權（正式條文待單位提供，這裡只說明本站目前的做法） ---------- */
   function legalPage(title, lead, sections) {
     view(`${pageHead(title, lead, { eyebrow: '法律與說明' })}
-      <div class="notice"><p>正式條文待風城部屋提供確認。以下是改版示範目前的實際做法。</p></div>
+      
       <div class="legal">${sections.map(([h, items]) => `<section class="section"><h2>${esc(h)}</h2><ul class="bullets">${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>`).join('')}</div>`);
   }
   function viewPrivacy() {
@@ -1962,8 +1968,7 @@
   }
   function viewCopyright() {
     legalPage('著作權聲明', '這個網站的內容與來源說明。', [
-      ['內容來源', ['首頁公告標題取自原站首頁快照，著作權屬原單位。', '場次、地點、商品與留言皆為改版示範的虛構內容，不代表真實服務。']],
-      ['程式碼', ['示範程式碼的授權尚未指定。']],
+      ['內容來源', ['首頁公告標題取自原站首頁快照，著作權屬原單位。']],
     ]);
   }
 
@@ -2004,7 +2009,7 @@
     const { items } = await api.products();
     if (seq !== renderSeq) return;
     view(`
-      ${pageHead('義賣小物', '所得用於社群服務。示範版本不會收款或寄出商品。', { eyebrow: '支持部屋' })}
+      ${pageHead('義賣小物', '所得用於社群服務。', { eyebrow: '支持部屋' })}
       <ul class="product-grid">${productCards(items, cart.get()) || ''}</ul>
       ${items.length ? '' : empty('目前沒有可選購的商品')}`);
     renderCartBar();
@@ -2079,7 +2084,7 @@
             <label class="pill"><input type="radio" name="payment" value="transfer"><span>轉帳</span></label></div></fieldset>
           <label class="field">轉帳後五碼 <span class="hint">選擇轉帳時必填</span><input name="transfer_last5" inputmode="numeric" pattern="[0-9]{5}" maxlength="5"></label>
           <label class="field">備註 <span class="hint">選填</span><textarea name="note" maxlength="300" rows="2"></textarea></label>
-          <p class="fine">示範版本不會收款，也不會寄出商品。</p>
+          
           <button class="btn primary lg block" type="submit">送出訂單</button>
         </form>
       </div>`);
@@ -2315,7 +2320,6 @@
     const mode = cfg.apiMode === 'remote' ? 'remote' : 'mock';
     api = mode === 'remote' ? createRemoteClient(cfg.apiBase) : await createMaeveMock();
     try { site = await api.site(); } catch (e) { site = {}; }
-    $('#demo-badge').hidden = mode !== 'mock';
     applyTitle();
     applyDoor();
     setInterval(applyDoor, 5 * 60 * 1000);

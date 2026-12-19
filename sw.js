@@ -1,7 +1,7 @@
 /* 最小化離線快取：一律「網路優先」，離線時才用快取的應用殼層。
  * 示範資料（data/demo）與 API 不經過 service worker，避免 Safari 在轉手時回報 Load failed，
  * 也避免個人化的預約/諮詢資料留在快取中。 */
-const CACHE = 'fch-shell-v16';
+const CACHE = 'fch-shell-v18';
 const SHELL = ['./', 'index.html', 'css/styles.css', 'js/config.js', 'js/api.js', 'js/maeve-mock.js', 'js/prep-i18n.js', 'js/wind.js', 'js/silk.js', 'js/chat-faq.js', 'js/app.js', 'fonts/anybody.woff2', 'icon.svg', 'manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
