@@ -286,7 +286,7 @@
       ['#/consult/track', '查諮詢進度', '輸入單號'], ['#/resources', '健康資源', '衛教文章']]],
     ['社群', [['#/events', '行事曆', '篩檢、外展、團體、講座'], ['#/community', '互助團體與社群', '找一起走的人'], ['#/pride', '彩虹文化祭', '每年秋天在新竹街上'], ['#/store', '義賣小物', '買一件，支持部屋'], ['#/support', '支持部屋', '志工、義賣、分享']]],
     ['給特定的你', [['#/family', '家人與朋友', '他出櫃了，我能做什麼'], ['#/partners', '學校與單位', '講座、外展、參訪'], ['#/lang', 'Other languages', 'English, Bahasa, Tiếng Việt, ไทย…']]],
-    ['關於', [['#/about', '關於部屋', '我們是誰、隱私承諾'], ['#/contact', '地址與聯絡', '怎麼走、開放時間'], ['#/news', '部屋公告', '公告、新聞稿、報導'], ['#/help', '問與答', '常見問題'],
+    ['關於', [['#/about', '關於部屋', '我們是誰、隱私承諾'], ['#/contact', '地址與聯絡', '怎麼走、開放時間'], ['#/news', '部屋公告', '公告、新聞稿、報導'], ['#/newsletter', '電子報', '訂閱，確認後才會寄'], ['#/help', '問與答', '常見問題'],
       ['#/settings', '閱讀與隱私設定', '字級、深色、低調模式'], ['#/links', '友善連結', '夥伴單位']]],
   ];
   function mountNav() {
@@ -624,6 +624,10 @@
           <ul>${NOTES.map((n) => `<li><p>${esc(n)}</p></li>`).join('')}</ul>
           <p class="fine">改版示範的內容，不是真實留言。正式上線後，投稿經工作人員看過才會放上來。</p>
         </div>
+      </section>
+      <section class="section home-letter" aria-labelledby="hl-h">
+        <div class="section-head"><h2 id="hl-h">電子報</h2><a href="#/newsletter">看詳細說明</a></div>
+        <div class="form-narrow">${newsletterForm(null)}</div>
       </section>`);
     const c = app.querySelector('canvas.wind');
     if (c) (window.mountSilk || window.mountWind)?.(c);
@@ -1809,6 +1813,51 @@
     } catch (e) { toast(errMsg(e), 'err'); }
   };
 
+  /* ---------- 電子報（雙重確認：先寄確認信，點了連結才開始寄） ---------- */
+  const newsletterForm = (headingId) => `<form class="card form-narrow stack" data-form="newsletter"${headingId ? ` aria-labelledby="${headingId}"` : ' aria-label="訂閱電子報"'}>
+      ${headingId ? `<h2 id="${headingId}">每月一封，寄到你的信箱</h2>` : ''}
+      <p class="meta">內容以活動、篩檢時段與公告為主。送出後會先寄確認信，點了信中的連結才會開始收到。</p>
+      <label class="field">Email<input type="email" name="email" required maxlength="120" autocomplete="email" placeholder="you@example.com"></label>
+      <button class="btn primary" type="submit">送出，寄確認信給我</button>
+    </form>`;
+  function viewNewsletter() {
+    view(`
+      ${pageHead('電子報', '活動、篩檢時段與公告，整理後寄給你。', { eyebrow: '訂閱' })}
+      <section class="section">
+        <div class="form-narrow">${newsletterForm('nl-h')}</div>
+        <p class="fine">改版示範：目前不會真的寄信。送出後會顯示一個示範用的確認連結，方便測試流程。</p>
+      </section>`);
+  }
+  handlers.submit.newsletter = async (f) => {
+    const v = readForm(f);
+    try {
+      const r = await api.subscribe(v.email);
+      if (r.status === 'confirmed') {
+        f.outerHTML = `<div class="done form-narrow"><h2>這個信箱已經訂閱了</h2><p>謝謝你，之後會收到電子報。</p></div>`;
+        return;
+      }
+      const demo = r.confirm_token_demo
+        ? `<p class="fine">示範環境：<a href="#/newsletter/confirm?token=${esc(r.confirm_token_demo)}">點這裡模擬點擊確認信</a></p>`
+        : '';
+      f.outerHTML = `<div class="done form-narrow"><h2>還差一步</h2><p>請到信箱點擊確認連結，確認後才會開始收到電子報。</p>${demo}</div>`;
+    } catch (e) { toast(errMsg(e), 'err'); }
+  };
+  async function viewNewsletterConfirm(seq) {
+    const token = new URLSearchParams(location.hash.split('?')[1] || '').get('token') || '';
+    if (!token) {
+      view(`${pageHead('確認訂閱', '')}<div class="notice err"><p>確認連結不完整，請從信件中的連結再點一次。</p></div><div class="row"><a class="btn ghost" href="#/newsletter">回到電子報</a></div>`);
+      return;
+    }
+    try {
+      await api.subscribeConfirm(token);
+      if (seq !== renderSeq) return;
+      view(`${pageHead('訂閱完成', '謝謝你，之後會收到電子報。')}<div class="row"><a class="btn primary" href="#/events">看近期活動</a><a class="btn ghost" href="#/">回首頁</a></div>`);
+    } catch (e) {
+      if (seq !== renderSeq) return;
+      view(`${pageHead('這個連結無法使用', '確認連結可能已經用過，或網址打錯了。')}<div class="row"><a class="btn primary" href="#/newsletter">重新訂閱</a></div>`);
+    }
+  }
+
   /* ---------- 問與答（關鍵字小幫手，不送出、不保存） ---------- */
   /* 問答資料在 js/chat-faq.js，後台可以修改 */
   const FAQ_LIST = () => window.FCH_CHAT.getChatConfig().faq;
@@ -2169,6 +2218,8 @@
     [/^\/outreach$/, viewTestingHub, 'testing'],
     [/^\/news$/, viewNews, ''],
     [/^\/news\/([^/]+)$/, viewPost, '', 'books'],
+    [/^\/newsletter$/, viewNewsletter, ''],
+    [/^\/newsletter\/confirm$/, viewNewsletterConfirm, ''],
     [/^\/resources$/, viewResources, ''],
     [/^\/resources\/([^/]+)$/, viewResource, '', 'books'],
     [/^\/links$/, viewLinks, ''],

@@ -64,6 +64,7 @@
       resource: (id) => get(`/resources/${encodeURIComponent(id)}`),
       links: () => get('/links'),
       subscribe: (email) => post('/subscriptions', { email }),
+      subscribeConfirm: (token) => post('/subscriptions/confirm', { token }),
       contact: (body) => post('/contact', body),
 
       // 後台（需要權杖）
