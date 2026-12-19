@@ -414,16 +414,6 @@
   </tbody></table>`;
   const mapsHref = () => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${PLACE.lat},${PLACE.lng}`)}`;
 
-  /* 招牌：直立式的六樓招牌。亮著＝營業中，熄著＝休息中 */
-  function signboard(door) {
-    return `<a class="signboard ${door.open ? 'is-lit' : 'is-off'}" href="#/contact" aria-label="風城部屋在六樓，${esc(door.text)}。看怎麼走">
-      <span class="sb-state">${esc(door.sign)}</span>
-      <span class="sb-floor num">6F</span>
-      <span class="sb-name">風城部屋</span>
-      <span class="sb-when"><small>${esc(door.when[0])}</small><b class="num">${esc(door.when[1])}</b></span>
-    </a>`;
-  }
-
   /* ---------- 玄關：用幾個問題問出狀況，直接給下一步 ---------- */
   const TREE = {
     start: { q: '你今天來，是因為…', opts: [['risk', '我可能接觸到 HIV，很擔心'], ['test', '我想做篩檢'], ['talk', '我想找人說說話'], ['friends', '想認識人、找個地方待著'], ['family', '我是家人或朋友'], ['org', '我代表學校或單位']] },
@@ -498,15 +488,13 @@
     let tail;
     if (TREE[node]) {
       const q = TREE[node];
-      const tag = node === 'start' ? 'h1' : 'h2';
-      tail = `<${tag} class="ask" id="ask-${node}" tabindex="-1">${esc(q.q)}</${tag}>
+      tail = `<h2 class="ask" id="ask-${node}" tabindex="-1">${esc(q.q)}</h2>
         <div class="choices">${q.opts.map(([k, t]) => `<button class="choice-btn${k === 'risk' ? ' is-urgent' : ''}" type="button" data-action="triPick" data-k="${k}">${esc(t)}</button>`).join('')}</div>`;
     } else {
       tail = `<div id="ask-result" tabindex="-1">${triResult(node)}</div>
         <p class="restart"><button class="linkish" type="button" data-action="triBack" data-i="0">從頭再選一次</button></p>`;
     }
-    return `${TRI.length ? '<h1 class="sr-only">風城部屋</h1>' : ''}
-      <div class="thread">${parts.join('')}${tail}</div>`;
+    return `<div class="thread">${parts.join('')}${tail}</div>`;
   }
   function renderGenkan() {
     const box = $('#genkan');
@@ -544,25 +532,28 @@
   };
 
   /* ---------- 首頁：先問你為什麼來，再告訴你部屋裡有什麼 ---------- */
+  /* 彩虹旗六色，依 Gilbert Baker 最初賦予的意義對應服務：
+   * 紅＝生命（PEP）、橘＝療癒（篩檢）、黃＝陽光（活動）、綠＝自然（社群）、藍＝寧靜（諮詢與陪伴）、紫＝靈魂（文化祭） */
   const DIRECTORY = [
-    ['test', '#/testing', '匿名篩檢', '免費，約 15 分鐘知道結果'],
-    ['pep', '#/pep', 'PEP 72 小時', '剛發生風險行為，先看這個'],
-    ['talk', '#/consult', '匿名諮詢', '寫下來，專人回覆'],
-    ['prep', '#/testing/prep', '篩檢前問卷', '先在手機填好，9 種語言'],
-    ['map', '#/testing/map', '篩檢地點', '部屋與桃竹苗外展點'],
-    ['group', '#/community', '互助團體與社群', '找一起走的人'],
-    ['board', '#/events', '行事曆', '篩檢、外展、團體、講座'],
-    ['pride', '#/pride', '彩虹文化祭', '每年秋天，在新竹街上'],
-    ['shop', '#/store', '義賣小物', '帶一件部屋的東西回家'],
-    ['family', '#/family', '家人與朋友', '他出櫃了，我能做什麼'],
-    ['org', '#/partners', '學校與單位', '講座、外展、參訪'],
-    ['lang', '#/lang', 'Other languages', 'English・Bahasa・Tiếng Việt・ไทย…'],
+    ['test', 'orange', '#/testing', '篩檢', '免費、匿名，約 15 分鐘知道結果'],
+    ['pep', 'red', '#/pep', 'PEP', '72 小時內，先看這個'],
+    ['talk', 'blue', '#/consult', '諮詢', '寫下來，或打電話，有人陪你想'],
+    ['group', 'green', '#/community', '社群', '互助團體、聚會、認識朋友'],
+    ['board', 'yellow', '#/events', '行事曆', '篩檢、外展、團體、講座'],
+    ['pride', 'violet', '#/pride', '文化祭', '台灣彩虹文化祭，每年秋天'],
+    ['prep', 'orange', '#/testing/prep', '篩檢前問卷', '在手機上先填好，9 種語言'],
+    ['map', 'orange', '#/testing/map', '篩檢地點', '部屋與桃竹苗外展點'],
+    ['family', 'blue', '#/family', '家人與朋友', '他出櫃了，我能做什麼'],
+    ['shop', 'green', '#/store', '義賣小物', '帶一件部屋的東西回家'],
+    ['org', 'violet', '#/partners', '學校與單位', '講座、外展、參訪'],
+    ['lang', 'blue', '#/lang', 'Languages', 'English, Bahasa, Tiếng Việt, ไทย…'],
   ];
   const WAY = [
     ['到新竹火車站前', '站前 SOGO 百貨的對面，民族路上。'],
     ['找到志光公職那棟大樓', '一樓是志光公職，從旁邊的大樓入口進去。'],
     ['搭電梯到六樓', '出電梯認小熊標誌，按門鈴就好。'],
   ];
+  const WORDMARK = 'GisneyLand';
   async function viewHome(seq) {
     if (lastPath !== '/') TRI.length = 0;
     const sched = await loadSchedule();
@@ -572,32 +563,53 @@
     const g = sched.items.find((x) => ['peer_group', 'talk', 'other'].includes(x.kind));
     const live = {
       test: open[0] ? `下個空檔 ${fmtShort(open[0].starts_at)} ${fmtTime(open[0].starts_at)}` : '',
-      talk: homeCtx.door.open ? '現在有人在' : '開門後回覆',
+      talk: homeCtx.door.open ? '現在有人在' : '',
       group: g ? `下一場 ${keyLabel(g.date)}` : '',
       board: `三週內 ${sched.items.filter((x) => x.date <= addDays(todayKey(), 21)).length} 場`,
     };
-    const agenda = sched.items.filter((x) => x.date <= addDays(todayKey(), 21)).slice(0, 5);
+    const agenda = sched.items.filter((x) => x.date <= addDays(todayKey(), 21)).slice(0, 4);
+    const door = homeCtx.door;
     view(`
-      <section class="hero" aria-label="從這裡開始">
-        <div class="hero-main" id="genkan">${genkanHtml()}</div>
-        ${signboard(homeCtx.door)}
+      <section class="hero" aria-labelledby="hero-h">
+        <canvas class="wind" aria-hidden="true"></canvas>
+        <div class="hero-inner">
+          <p class="door ${door.open ? 'is-open' : 'is-closed'}"><span class="lamp" aria-hidden="true"></span>${esc(door.text)}</p>
+          <h1 id="hero-h" class="wordmark"><span class="sr-only">GisneyLand 風城部屋</span>
+            <span class="wm-latin" aria-hidden="true">${[...WORDMARK].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</span>
+            <span class="wm-zh" aria-hidden="true">風城部屋</span></h1>
+          <p class="hero-line">新竹站前六樓的同志社群中心。免費匿名篩檢、有人陪你說話、一起聚會，還有每年秋天的台灣彩虹文化祭。</p>
+          <button class="hero-cue" type="button" data-action="toStart">從你今天的狀況開始</button>
+        </div>
       </section>
 
-      <section class="directory" aria-labelledby="dir-h">
-        <h2 id="dir-h">部屋裡有什麼</h2>
-        <ul>${DIRECTORY.map(([k, h, t, d]) => `<li><a href="${h}" class="d-${k}"${k === 'lang' ? ' lang="en"' : ''}>
-          <strong>${esc(t)}</strong><span>${esc(d)}</span>${live[k] ? `<em>${esc(live[k])}</em>` : ''}</a></li>`).join('')}</ul>
+      <section class="start" aria-label="從你的狀況開始"><div class="start-inner" id="genkan">${genkanHtml()}</div></section>
+
+      <section class="index" aria-labelledby="ix-h">
+        <h2 id="ix-h" class="index-h">部屋裡有什麼</h2>
+        <ul>${DIRECTORY.map(([k, tone, h, t, d]) => `<li><a class="ix t-${tone}" href="${h}"${k === 'lang' ? ' lang="en"' : ''}>
+          <span class="ix-name">${esc(t)}</span><span class="ix-desc">${esc(d)}</span>${live[k] ? `<span class="ix-live">${esc(live[k])}</span>` : ''}</a></li>`).join('')}</ul>
       </section>
 
-      <section class="section" aria-labelledby="ag-h">
-        <div class="section-head"><h2 id="ag-h">接下來三週</h2><a href="#/events">看整個行事曆</a></div>
-        <p class="meta">部屋不只在新竹站前那層樓，也會到桃園、苗栗外展。</p>
-        ${agenda.length ? `<ol class="agenda">${agenda.map(agendaItem).join('')}</ol>` : empty('接下來三週還沒有排定的場次。')}
+      <section class="band t-yellow home-agenda" aria-labelledby="ag-h">
+        <div class="band-inner">
+          <div class="section-head"><h2 id="ag-h">接下來三週</h2><a href="#/events">看整個行事曆</a></div>
+          <p class="band-lead">部屋不只在新竹站前那層樓，也會到桃園、苗栗外展。</p>
+          ${agenda.length ? `<ol class="agenda">${agenda.map(agendaItem).join('')}</ol>` : empty('接下來三週還沒有排定的場次。')}
+        </div>
+      </section>
+
+      <section class="band t-violet fest" aria-labelledby="fest-h">
+        <div class="marquee" aria-hidden="true"><div class="marquee-track">${'<span>台灣彩虹文化祭</span><span lang="en">GisneyLand Festival</span>'.repeat(4)}</div></div>
+        <div class="band-inner fest-body">
+          <h2 id="fest-h">每年秋天，<br>我們把彩虹帶上新竹街頭。</h2>
+          <p>攤位、舞台、遊行，從 2016 年辦到現在。不是只給同志的節日，是讓每個人都能站出來的那一天。</p>
+          <div class="row"><a class="btn on-band" href="#/pride">看文化祭</a><a class="btn ghost-light" href="#/support">報名當志工</a></div>
+        </div>
       </section>
 
       <section class="way" aria-labelledby="way-h">
         <div class="way-text">
-          <h2 id="way-h">怎麼找到部屋</h2>
+          <h2 id="way-h" class="way-big">新竹站前，<br>六樓。</h2>
           <p class="way-addr">${esc(PLACE.address)}</p>
           <ol class="way-steps">${WAY.map(([t, d]) => `<li><strong>${esc(t)}</strong><span>${esc(d)}</span></li>`).join('')}</ol>
           <div class="row"><a class="btn ghost" href="${mapsHref()}" target="_blank" rel="noopener noreferrer">${icon('pin')}在地圖上開啟</a><a class="btn ghost" href="${tel(PLACE.phone)}">${icon('phone')}${esc(PLACE.phone)}</a></div>
@@ -605,12 +617,22 @@
         <div class="way-hours"><h3>開放時間</h3>${hoursTable()}<p class="fine">國定假日與活動日以粉專公告為準。</p></div>
       </section>
 
-      <section class="voices" aria-labelledby="vo-h">
-        <div class="section-head"><h2 id="vo-h">來過的人說</h2><button class="linkish" type="button" data-action="leaveNote">留一句話</button></div>
-        <ul>${NOTES.map((n) => `<li><p>${esc(n)}</p></li>`).join('')}</ul>
-        <p class="fine">改版示範的內容，不是真實留言。正式上線後，投稿經工作人員看過才會放上來。</p>
+      <section class="band t-green voices" aria-labelledby="vo-h">
+        <div class="band-inner">
+          <div class="section-head"><h2 id="vo-h">來過的人說</h2><button class="linkish" type="button" data-action="leaveNote">留一句話</button></div>
+          <ul>${NOTES.map((n) => `<li><p>${esc(n)}</p></li>`).join('')}</ul>
+          <p class="fine">改版示範的內容，不是真實留言。正式上線後，投稿經工作人員看過才會放上來。</p>
+        </div>
       </section>`);
+    const c = app.querySelector('canvas.wind');
+    if (c && window.mountWind) window.mountWind(c);
   }
+  handlers.click.toStart = () => {
+    const el = document.querySelector('.start');
+    if (!el) return;
+    el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    el.querySelector('.ask')?.focus({ preventScroll: true });
+  };
 
   /* ---------- 篩檢服務（總覽） ---------- */
   const FIRST_STEPS = [
@@ -1868,10 +1890,9 @@
     view(`
       ${pageHead('關於部屋', 'GisneyLand 風城部屋，台灣北區同志社群服務中心。')}
       <section class="story" aria-label="部屋的故事">
-        <div class="story-art">${signboard(doorStatus())}</div>
         <div class="story-copy">
-          <h2>站前大樓的六樓，<br>招牌亮著就是有開。</h2>
-          <p>你可以只來篩檢就走，也可以留下來認識朋友。這裡不問你是誰。</p>
+          <h2>GisneyLand，<br>風城裡的樂園。</h2>
+          <p>名字來自一個願望：讓同志在這裡像在樂園一樣自在。你可以只來篩檢就走，也可以留下來認識朋友，這裡不問你是誰。</p>
           <p>母機構是財團法人台灣紅絲帶基金會，部屋是北區的同志社群服務中心，陪桃園、新竹、苗栗的同志與多元性別朋友。</p>
         </div>
       </section>
@@ -2190,9 +2211,26 @@
       <div class="row"><a class="btn primary" href="#/">回首頁</a><button class="btn ghost" type="button" data-action="openMenu">看全部服務</button></div>
     </section>`);
   }
+  const TONES = [
+    [/^\/pep/, 'red'], [/^\/testing/, 'orange'], [/^\/outreach/, 'orange'], [/^\/events/, 'yellow'],
+    [/^\/(community|groups|store|support)/, 'green'], [/^\/(consult|family|help|me|settings)/, 'blue'],
+    [/^\/(pride|partners|about|contact|lang|en)/, 'violet'], [/^\/(news|resources|links|more)/, 'blue'],
+  ];
+  const toneFor = (path) => (TONES.find(([re]) => re.test(path)) || [null, 'ink'])[1];
+  function wipe(tone) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const w = document.createElement('div');
+    w.className = `wipe t-${tone}`;
+    w.setAttribute('aria-hidden', 'true');
+    w.addEventListener('animationend', () => w.remove());
+    document.body.appendChild(w);
+  }
   async function render() {
     const seq = ++renderSeq;
     const path = currentPath();
+    const tone = path === '/' ? 'home' : toneFor(path);
+    if (lastPath !== null && path !== lastPath) wipe(tone === 'home' || tone === 'ink' ? 'violet' : tone);
+    document.documentElement.dataset.tone = tone;
     const route = ROUTES.find(([re]) => re.test(path));
     setActiveNav(route ? route[2] : '');
     document.body.dataset.page = route ? (route[2] || 'other') : 'other';

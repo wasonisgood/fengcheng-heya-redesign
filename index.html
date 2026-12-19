@@ -4,12 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="風城部屋改版示範：匿名篩檢預約、匿名諮詢、活動報名與義賣小物（非官方網站）。">
-  <meta name="theme-color" content="#0B6B61">
+  <meta name="theme-color" content="#750787">
   <meta name="referrer" content="no-referrer">
   <title>風城部屋改版示範</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="css/styles.css?v=40">
+  <link rel="preload" href="fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/styles.css?v=41">
 </head>
 <body>
   <a class="skip-link" href="#app">跳到主要內容</a>
@@ -17,10 +18,10 @@
   <header class="site-header">
     <div class="header-inner">
       <a class="brand" href="#/" aria-label="風城部屋，回首頁">
-        <span class="brand-plate num" aria-hidden="true">6F</span>
+        <span class="brand-flag" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
         <span class="brand-text">
+          <span class="brand-latin" lang="en">GisneyLand</span>
           <span class="brand-name" id="brand-name">風城部屋</span>
-          <span class="brand-sub">同志社群服務中心</span>
         </span>
       </a>
       <nav class="site-nav" id="site-nav" aria-label="主要導覽"></nav>
@@ -45,6 +46,7 @@
   <nav class="bottom-nav" id="bottom-nav" aria-label="手機導覽"></nav>
 
   <footer class="site-footer">
+    <p class="footer-mark" aria-hidden="true">GisneyLand</p>
     <div class="footer-inner">
       <section class="footer-help" aria-labelledby="ft-help">
         <h2 id="ft-help">隨時可以打的電話</h2>
@@ -70,11 +72,12 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/config.js?v=40"></script>
-  <script src="js/api.js?v=40"></script>
-  <script src="js/maeve-mock.js?v=40"></script>
-  <script src="js/prep-i18n.js?v=40"></script>
-  <script src="js/app.js?v=40"></script>
+  <script src="js/config.js?v=41"></script>
+  <script src="js/api.js?v=41"></script>
+  <script src="js/maeve-mock.js?v=41"></script>
+  <script src="js/prep-i18n.js?v=41"></script>
+  <script src="js/wind.js?v=41"></script>
+  <script src="js/app.js?v=41"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {});
