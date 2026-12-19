@@ -1,4 +1,4 @@
-/* 風城部屋改版｜視覺語言 v7「風城裡的樂園」
+/* 風城部屋改版｜視覺語言 v8「流光」（建立在 v7「風城裡的樂園」之上，見檔尾）
  *
  * GisneyLand＝同志的樂園；風城＝新竹，九降風。這套語言就從兩件事長出來：
  *   1. 風裡的彩虹旗：首頁頂端是六條被風吹動、會翻面的彩帶（js/wind.js），全站唯一的大動畫。
@@ -18,7 +18,7 @@
 :root {
   --font-scale: 1;
   color-scheme: light;
-  --red: #E40303; --orange: #FF8C00; --yellow: #FFED00; --green: #008026; --blue: #004DFF; --violet: #750787;
+  --pink: #E8197A; --red: #E40303; --orange: #FF8C00; --yellow: #FFED00; --green: #008026; --blue: #004DFF; --violet: #750787;
   --red-ink: #C10202; --orange-ink: #A35400; --yellow-ink: #6B5F00; --green-ink: #006B20; --blue-ink: #0040D6; --violet-ink: #750787;
   --paper: #FFFFFF;
   --paper-2: #F2EFF4;
@@ -37,8 +37,8 @@
   --signal: #D00303;
   --signal-ink: #FFFFFF;
   --signal-tint: #FDE3E3;
-  --ok: #00702A;
-  --ok-tint: #DFF3E4;
+  --ok: #0040D6;
+  --ok-tint: #E3EBFF;
   --warn: #8A5A00;
   --warn-tint: #FFF6C2;
   --board: #1A1024;
@@ -46,7 +46,7 @@
   --board-muted: #C9BFD3;
   --board-live: #FFED00;
   --board-line: rgba(255, 255, 255, .16);
-  --k-test: var(--orange-ink); --k-out: #A35400; --k-group: var(--green-ink); --k-talk: var(--blue-ink); --k-other: #645A6E;
+  --k-test: var(--orange-ink); --k-out: #A35400; --k-group: #C0125F; --k-talk: var(--blue-ink); --k-other: #645A6E;
   --tone: var(--violet); --on-tone: #FFFFFF;
   --r-plate: 10px;
   --r-pill: 999px;
@@ -77,12 +77,12 @@
   --signal: #FF6B6B;
   --signal-ink: #2A0303;
   --signal-tint: #3B1414;
-  --ok: #4FD27A;
-  --ok-tint: #10301A;
+  --ok: #7FA4FF;
+  --ok-tint: #142045;
   --warn: #FFD84D;
   --warn-tint: #332B08;
   --board: #0C0611;
-  --k-test: var(--orange-ink); --k-out: #FFAA45; --k-group: var(--green-ink); --k-talk: var(--blue-ink); --k-other: #AFA3B8;
+  --k-test: var(--orange-ink); --k-out: #FFAA45; --k-group: #FF6FB0; --k-talk: var(--blue-ink); --k-other: #AFA3B8;
 }
 :root[data-contrast="high"] { --muted: #2E2536; --line: #8C7F98; --line-2: #554860; }
 :root[data-contrast="high"][data-theme="dark"] { --muted: #EDE6F1; --line: #9D90A8; --line-2: #C9BDD3; }
@@ -92,6 +92,7 @@
 .t-orange, :root[data-tone="orange"] { --tone: var(--orange); --on-tone: #1A1024; --tone-ink: var(--orange-ink); }
 .t-yellow, :root[data-tone="yellow"] { --tone: var(--yellow); --on-tone: #1A1024; --tone-ink: var(--yellow-ink); }
 .t-green, :root[data-tone="green"] { --tone: var(--green); --on-tone: #FFFFFF; --tone-ink: var(--green-ink); }
+.t-pink, :root[data-tone="pink"] { --tone: var(--pink); --on-tone: #FFFFFF; --tone-ink: #C0125F; }
 .t-blue, :root[data-tone="blue"] { --tone: var(--blue); --on-tone: #FFFFFF; --tone-ink: var(--blue-ink); }
 .t-violet, :root[data-tone="violet"], :root[data-tone="home"], :root[data-tone="ink"] { --tone: var(--violet); --on-tone: #FFFFFF; --tone-ink: var(--violet-ink); }
 :root[data-tone] { --glass: var(--tone-ink); --glass-tint: color-mix(in srgb, var(--tone) 16%, var(--paper)); }
@@ -305,7 +306,7 @@ body { overflow-x: clip; }
 @media (min-width: 900px) { .hero-inner { padding-bottom: 46vh; } }
 .door { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 22px; font-weight: 800; font-size: .9375rem; padding: 6px 14px 6px 10px; border-radius: 999px; background: var(--paper-2); }
 .door .lamp { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
-.door.is-open .lamp { background: #00B336; box-shadow: 0 0 0 4px color-mix(in srgb, #00B336 25%, transparent); }
+.door.is-open .lamp { background: var(--pink); }
 .wordmark { margin: 0; line-height: .86; letter-spacing: 0; }
 .wm-latin { display: block; font-family: var(--display); font-weight: 900; font-stretch: 120%; font-size: clamp(3.2rem, 14.2vw, 12.5rem); letter-spacing: -.035em; white-space: nowrap; color: var(--ink); }
 .wm-latin span { display: inline-block; font-stretch: inherit; }
@@ -440,7 +441,7 @@ h2.ask { font-size: clamp(2rem, 5.6vw, 4.25rem); }
 .way-steps li::before { content: counter(way); grid-row: span 2; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--paper-2); font-family: var(--num); font-size: 1.25rem; font-weight: 800; }
 .way-steps li:nth-child(1)::before { background: var(--orange); color: #1A1024; }
 .way-steps li:nth-child(2)::before { background: var(--yellow); color: #1A1024; }
-.way-steps li:nth-child(3)::before { background: var(--green); color: #fff; }
+.way-steps li:nth-child(3)::before { background: var(--pink); color: #fff; }
 .way-steps li:nth-child(4)::before { background: var(--blue); color: #fff; }
 .way-steps span { color: var(--ink-2); }
 .way-hours h3 { font-size: 1.5rem; font-weight: 900; margin-bottom: 10px; }
@@ -496,7 +497,7 @@ h2.ask { font-size: clamp(2rem, 5.6vw, 4.25rem); }
 .tools { display: grid; gap: 10px; }
 @media (min-width: 720px) { .tools { grid-template-columns: 1fr 1fr; } }
 .tool {
-  display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; padding: 16px; border: 2px solid var(--line-2); border-radius: var(--r-plate);
+  display: grid; grid-template-columns: 1fr; gap: 2px 12px; padding: 16px; border: 2px solid var(--line-2); border-radius: var(--r-plate);
   color: var(--ink); text-decoration: none; background: var(--surface);
 }
 .tool .i { grid-row: span 2; margin-top: 3px; color: var(--glass); width: 1.5em; height: 1.5em; }
@@ -929,3 +930,106 @@ dialog.sheet::backdrop { background: rgba(10, 20, 18, .55); }
 .btn, .chip, .seg button, .pill span, .size, .quick-exit, .icon-btn, .tab-btn.pill-tab { border-radius: var(--r-pill); }
 .tag, .status { width: fit-content; justify-self: start; }
 @media (max-width: 420px) { .brand-latin { font-size: 1rem; } .brand-flag { width: 26px; height: 20px; } .header-inner { gap: 6px; } .icon-btn { width: 40px; } }
+
+
+/* ================= v8「流光」 =================
+ * 使用者回饋：v7 的圓線圖標、綠色區塊與綠燈仍然很像 AI，要更大氣、會游動、很酷。
+ * 1. 首頁是一個深色舞台（--stage），頂端是 WebGL 彩虹絲綢（js/silk.js），游標靠近布面會被推開。
+ * 2. 圖標拿掉，只留關閉、勾選、外部連結三個功能性記號，並改成尖角、方頭。
+ * 3. 綠色只留在彩虹旗本身；UI 不再用綠色。社群類改為桃紅 --pink。
+ * 4. 捲動時大字會橫向滑入、服務索引的字會被流動的光譜填滿；頁首有一條光譜捲動進度。
+ * 減少動態時，以上動畫全部停用。 */
+:root { --stage: #120B26; --stage-2: #1D1338; --stage-line: rgba(255, 255, 255, .16); --stage-muted: #B9AED3;
+  --spectrum: linear-gradient(90deg, #E40303, #FF8C00, #FFED00, #00A33A, #004DFF, #9B1FB4, #E8197A, #E40303); }
+.i { stroke-linecap: square; stroke-linejoin: miter; stroke-width: 2.2; }
+
+/* 首頁＝深色舞台 */
+:root[data-tone="home"] body { background: var(--stage); color: #fff; }
+:root[data-tone="home"] .site-header { background: color-mix(in srgb, var(--stage) 82%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-color: var(--stage-line); }
+:root[data-tone="home"] .brand, :root[data-tone="home"] .site-nav a, :root[data-tone="home"] .icon-btn { color: #fff; }
+:root[data-tone="home"] .brand-name { color: var(--stage-muted); }
+:root[data-tone="home"] .icon-btn:hover { background: rgba(255, 255, 255, .1); }
+:root[data-tone="home"] .quick-exit { background: #fff; color: var(--stage); }
+:root[data-tone="home"] .demo-badge { color: var(--stage-muted); border-color: var(--stage-line); }
+:root[data-tone="home"] .bottom-nav { background: var(--stage); border-color: var(--stage-line); }
+:root[data-tone="home"] .bottom-nav a { color: var(--stage-muted); }
+:root[data-tone="home"] .bottom-nav a[aria-current="page"] { color: #fff; }
+:root[data-tone="home"] .chat-fab { background: var(--stage-2); color: #fff; border-color: var(--stage-line); }
+
+.hero { background: var(--stage); color: #fff; min-height: calc(100svh - var(--header-h)); align-items: flex-start; }
+.hero .wind { background: var(--stage); }
+.hero-inner { padding: 8vh 0 50vh; z-index: 1; }
+.wm-latin, .wm-zh { color: #fff; }
+.wm-zh { color: transparent; -webkit-text-stroke: 1.5px rgba(255, 255, 255, .85); }
+.hero-line { color: #E9E3F5; text-shadow: 0 1px 18px var(--stage); }
+.door { background: var(--stage-2); color: #fff; border: 1px solid var(--stage-line); }
+.door .lamp { background: var(--stage-muted); }
+.hero-cue { background: #fff; color: var(--stage); }
+.hero-cue:hover { background: var(--yellow); color: var(--stage); }
+@media (prefers-reduced-motion: no-preference) {
+  .door.is-open .lamp { animation: beat 1.8s ease-in-out infinite; }
+}
+@keyframes beat { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--pink) 60%, transparent); } 60% { box-shadow: 0 0 0 8px transparent; } }
+
+.start { background: var(--stage-2); }
+:root[data-theme="dark"] .start { background: var(--stage-2); color: #fff; }
+
+/* 服務索引：舞台上的大字，滑過時被流動的光譜填滿 */
+.index { background: var(--stage); color: #fff; }
+.index-h { color: var(--stage-muted); }
+.index ul, .index li { border-color: var(--stage-line); border-width: 1px; }
+.ix { color: #fff; }
+.ix::before { display: none; }
+.ix-name { background: var(--spectrum); background-size: 300% 100%; background-position: 0 0; -webkit-background-clip: text; background-clip: text; color: #fff; transition: color .35s; }
+.ix:hover .ix-name, .ix:focus-visible .ix-name { color: transparent; }
+.ix:hover, .ix:focus-visible { color: #fff; }
+.ix.t-red .ix-name { color: #FF5A4E; }
+.ix.t-red:hover .ix-name { color: transparent; }
+.ix-desc { color: var(--stage-muted); opacity: 1; }
+.ix-live { color: #fff; }
+.ix-live::before { background: var(--pink); }
+@media (prefers-reduced-motion: no-preference) {
+  .ix:hover .ix-name, .ix:focus-visible .ix-name { animation: flow 2.4s linear infinite; }
+  .ix { transition: padding-left .45s cubic-bezier(.2, .7, .2, 1); }
+  .ix:hover { padding-left: 34px; }
+}
+@keyframes flow { to { background-position: 150% 0; } }
+
+/* 怎麼走、頁尾都在舞台上 */
+:root[data-tone="home"] .way { background: var(--stage); color: #fff; }
+:root[data-tone="home"] .way-steps span, :root[data-tone="home"] .way-addr { color: #E9E3F5; }
+:root[data-tone="home"] .way-steps li:nth-child(4)::before { background: var(--blue); }
+:root[data-tone="home"] .way .btn.ghost { border-color: var(--stage-line); color: #fff; }
+:root[data-tone="home"] .way .btn.ghost:hover { background: #fff; color: var(--stage); }
+:root[data-tone="home"] .hours th, :root[data-tone="home"] .hours td { border-color: var(--stage-line); color: #E9E3F5; }
+:root[data-tone="home"] .hours tr.is-today th, :root[data-tone="home"] .hours tr.is-today td { color: var(--stage); }
+:root[data-tone="home"] .way .fine { color: var(--stage-muted); }
+.way-big { background: var(--spectrum); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
+:root:not([data-tone="home"]) .way-big { color: var(--ink); }
+.site-footer { background: var(--stage); }
+.footer-mark { -webkit-text-stroke: 0; color: transparent; background: var(--spectrum); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; opacity: .9; }
+
+/* 捲動：大標題從右邊滑進來、字標慢慢流動 */
+@media (prefers-reduced-motion: no-preference) {
+  .way-big, .footer-mark { animation: flow 9s linear infinite; }
+  @supports (animation-timeline: view()) {
+    .band h2, .way-big, .index-h, .ask {
+      animation: slide-in linear both; animation-timeline: view(); animation-range: entry 0% cover 38%;
+    }
+    .way-big { animation: slide-in linear both, flow 9s linear infinite; animation-timeline: view(), auto; animation-range: entry 0% cover 38%, normal; }
+    .ix { animation: row-in linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+    .marquee-track span { animation: none; }
+  }
+  @supports (animation-timeline: scroll()) {
+    .site-header::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: var(--spectrum); transform-origin: left; animation: progress linear both; animation-timeline: scroll(root); }
+  }
+}
+@keyframes slide-in { from { transform: translateX(18vw); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes row-in { from { transform: translateX(-6vw); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* 手機底部導覽：只有字，目前頁面下面是一條光譜 */
+.bottom-nav a { font-size: .875rem; }
+.bottom-nav a[aria-current="page"]::before { top: auto; bottom: 10px; right: auto; left: 50%; width: 28px; height: 3px; border-radius: 0; transform: translateX(-50%); background: var(--spectrum); box-shadow: none; }
+.page-head::after, .site-footer::before { background: var(--spectrum); }
+.wipe { background: var(--tone); }

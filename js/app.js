@@ -77,7 +77,8 @@
     bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
     pin: '<path d="M12 21s6.5-5.8 6.5-11a6.5 6.5 0 0 0-13 0c0 5.2 6.5 11 6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
   };
-  const icon = (name) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[name] || ''}</svg>`;
+  const KEEP_ICONS = new Set(['x', 'check', 'external']);
+  const icon = (name) => (!KEEP_ICONS.has(name) ? '' : `<svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[name] || ''}</svg>`);
 
   const view = (html) => { app.innerHTML = html; };
   const pageHead = (title, lead = '', opts = {}) => `
@@ -290,7 +291,7 @@
   ];
   function mountNav() {
     $('#site-nav').innerHTML = NAV_DESKTOP.map(([k, h, t]) => `<a href="${h}" data-nav="${k}"${k === 'pep' ? ' class="nav-pep"' : ''}>${t}</a>`).join('');
-    $('#bottom-nav').innerHTML = NAV_MOBILE.map(([k, h, t, i]) => `<a href="${h}" data-nav="${k}">${icon(i)}<span>${t}</span></a>`).join('');
+    $('#bottom-nav').innerHTML = NAV_MOBILE.map(([k, h, t, i]) => `<a href="${h}" data-nav="${k}"><span>${t}</span></a>`).join('');
     $('#footer-map').innerHTML = MENU.map(([g, items]) => `<div><h2>${esc(g)}</h2><ul>${items.map(([h, t]) => `<li><a href="${h}">${esc(t)}</a></li>`).join('')}</ul></div>`).join('');
   }
   function setActiveNav(tab) {
@@ -538,13 +539,13 @@
     ['test', 'orange', '#/testing', '篩檢', '免費、匿名，約 15 分鐘知道結果'],
     ['pep', 'red', '#/pep', 'PEP', '72 小時內，先看這個'],
     ['talk', 'blue', '#/consult', '諮詢', '寫下來，或打電話，有人陪你想'],
-    ['group', 'green', '#/community', '社群', '互助團體、聚會、認識朋友'],
+    ['group', 'pink', '#/community', '社群', '互助團體、聚會、認識朋友'],
     ['board', 'yellow', '#/events', '行事曆', '篩檢、外展、團體、講座'],
     ['pride', 'violet', '#/pride', '文化祭', '台灣彩虹文化祭，每年秋天'],
     ['prep', 'orange', '#/testing/prep', '篩檢前問卷', '在手機上先填好，9 種語言'],
     ['map', 'orange', '#/testing/map', '篩檢地點', '部屋與桃竹苗外展點'],
     ['family', 'blue', '#/family', '家人與朋友', '他出櫃了，我能做什麼'],
-    ['shop', 'green', '#/store', '義賣小物', '帶一件部屋的東西回家'],
+    ['shop', 'pink', '#/store', '義賣小物', '帶一件部屋的東西回家'],
     ['org', 'violet', '#/partners', '學校與單位', '講座、外展、參訪'],
     ['lang', 'blue', '#/lang', 'Languages', 'English, Bahasa, Tiếng Việt, ไทย…'],
   ];
@@ -617,7 +618,7 @@
         <div class="way-hours"><h3>開放時間</h3>${hoursTable()}<p class="fine">國定假日與活動日以粉專公告為準。</p></div>
       </section>
 
-      <section class="band t-green voices" aria-labelledby="vo-h">
+      <section class="band t-pink voices" aria-labelledby="vo-h">
         <div class="band-inner">
           <div class="section-head"><h2 id="vo-h">來過的人說</h2><button class="linkish" type="button" data-action="leaveNote">留一句話</button></div>
           <ul>${NOTES.map((n) => `<li><p>${esc(n)}</p></li>`).join('')}</ul>
@@ -625,7 +626,7 @@
         </div>
       </section>`);
     const c = app.querySelector('canvas.wind');
-    if (c && window.mountWind) window.mountWind(c);
+    if (c) (window.mountSilk || window.mountWind)?.(c);
   }
   handlers.click.toStart = () => {
     const el = document.querySelector('.start');
@@ -2213,7 +2214,7 @@
   }
   const TONES = [
     [/^\/pep/, 'red'], [/^\/testing/, 'orange'], [/^\/outreach/, 'orange'], [/^\/events/, 'yellow'],
-    [/^\/(community|groups|store|support)/, 'green'], [/^\/(consult|family|help|me|settings)/, 'blue'],
+    [/^\/(community|groups|store|support)/, 'pink'], [/^\/(consult|family|help|me|settings)/, 'blue'],
     [/^\/(pride|partners|about|contact|lang|en)/, 'violet'], [/^\/(news|resources|links|more)/, 'blue'],
   ];
   const toneFor = (path) => (TONES.find(([re]) => re.test(path)) || [null, 'ink'])[1];
