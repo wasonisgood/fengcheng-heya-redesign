@@ -20,7 +20,7 @@
 ```
 .
 ├─ index.html              前台入口（手機優先的 SPA，hash 路由）
-├─ admin.html              後台管理介面
+├─ admin.html              部屋工作台（後台）：依身分顯示不同頁面
 ├─ css/styles.css          視覺語言 v6「六樓的招牌」：token 與元件樣式（深色、高對比、字級可調）
 ├─ js/
 │  ├─ config.js            資料來源切換：apiMode = "mock" | "remote"
@@ -28,7 +28,9 @@
 │  ├─ api.js               遠端 API 客戶端（同一組方法名稱）
 │  ├─ app.js               前台頁面、路由、表單、購物車
 │  ├─ prep-i18n.js         篩檢前問卷的 9 種語言字串（由 tools/ 產生，勿手改）
-│  └─ admin.js             後台頁面
+│  ├─ admin.js             工作台頁面
+│  ├─ office-store.js      工作台示範資料：出勤、日誌、任務、篩檢、試劑、外展、報表
+│  └─ chat-faq.js          小幫手問答（前台與工作台共用）
 ├─ data/demo/
 │  ├─ homepage.json        原站首頁快照（導覽、焦點、公告、新聞稿、活動報導、專線、頁尾）
 │  └─ features.json        新功能的虛構示範資料（活動、時段、外展、商品、團體、衛教）
@@ -87,7 +89,9 @@ npm start
 
 然後把 `js/config.js` 的 `apiMode` 改為 `"remote"`，並確認 `apiBase`。
 
-後台入口：`admin.html`。mock 模式不需權杖；remote 模式請輸入 `ADMIN_TOKENS` 中的權杖。
+後台入口：`admin.html`（部屋工作台）。mock 模式不需權杖，用側欄的「目前身分」切換管理者、員工、外展志工；remote 模式請輸入 `ADMIN_TOKENS` 中的權杖。
+
+工作台的出勤、日誌、任務、篩檢登錄、試劑、外展、報表與小幫手目前只在瀏覽器裡運作（`js/office-store.js`，存在 localStorage），`server/` 還沒有對應的 API。正式上線前要把這些搬到後端，並由後端決定登入身分與權限。
 
 ### 3. 測試
 
