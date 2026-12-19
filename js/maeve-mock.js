@@ -304,8 +304,20 @@
       subscribe: (email) => call(() => {
         const e = String(email || '').trim();
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw apiError(400, 'invalid_argument', 'Email 格式不正確');
-        insert('subscribers', { email: e, status: 'pending', token: uid() });
-        return { status: 'pending', message: '（示範）真實環境會寄出確認信' };
+        const existing = list('subscribers').find((s) => s.email === e);
+        if (existing && existing.status === 'confirmed') return { status: 'confirmed' };
+        const token = uid();
+        if (existing) update('subscribers', existing.id, { status: 'pending', token });
+        else insert('subscribers', { email: e, status: 'pending', token });
+        // 示範：真實環境會寄出確認信，不回傳 token；這裡回傳讓前台可以模擬點擊確認連結
+        return { status: 'pending', message: '請至信箱點擊確認連結', confirm_token_demo: token };
+      }),
+
+      subscribeConfirm: (token) => call(() => {
+        const sub = token && list('subscribers').find((s) => s.token === token);
+        if (!sub) throw apiError(404, 'not_found', '確認連結無效');
+        update('subscribers', sub.id, { status: 'confirmed' });
+        return { status: 'confirmed' };
       }),
 
       contact: (body) => call(() => {

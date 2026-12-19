@@ -186,7 +186,7 @@
   let settings = loadSettings();
   const NEUTRAL_ICON = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect x="2" y="1.5" width="12" height="13" rx="2" fill="#8a8a8a"/><path d="M5 5h6M5 8h6M5 11h4" stroke="#fff" stroke-width="1.2"/></svg>');
   function applyTitle() {
-    document.title = settings.discreet ? '筆記' : (cfg.siteName || '風城部屋（改版示範）');
+    document.title = settings.discreet ? '筆記' : (cfg.siteName || '風城部屋');
     const link = document.querySelector('link[rel="icon"]');
     if (link) link.href = settings.discreet ? NEUTRAL_ICON : 'icon.svg';
   }
@@ -286,7 +286,7 @@
       ['#/consult/track', '查諮詢進度', '輸入單號'], ['#/resources', '健康資源', '衛教文章']]],
     ['社群', [['#/events', '行事曆', '篩檢、外展、團體、講座'], ['#/community', '互助團體與社群', '找一起走的人'], ['#/pride', '彩虹文化祭', '每年秋天在新竹街上'], ['#/store', '義賣小物', '買一件，支持部屋'], ['#/support', '支持部屋', '志工、義賣、分享']]],
     ['給特定的你', [['#/family', '家人與朋友', '他出櫃了，我能做什麼'], ['#/partners', '學校與單位', '講座、外展、參訪'], ['#/lang', 'Other languages', 'English, Bahasa, Tiếng Việt, ไทย…']]],
-    ['關於', [['#/about', '關於部屋', '我們是誰、隱私承諾'], ['#/contact', '地址與聯絡', '怎麼走、開放時間'], ['#/news', '部屋公告', '公告、新聞稿、報導'], ['#/help', '問與答', '常見問題'],
+    ['關於', [['#/about', '關於部屋', '我們是誰、隱私承諾'], ['#/contact', '地址與聯絡', '怎麼走、開放時間'], ['#/news', '部屋公告', '公告、新聞稿、報導'], ['#/newsletter', '電子報', '訂閱，確認後才會寄'], ['#/help', '問與答', '常見問題'],
       ['#/settings', '閱讀與隱私設定', '字級、深色、低調模式'], ['#/links', '友善連結', '夥伴單位']]],
   ];
   function mountNav() {
@@ -621,9 +621,13 @@
       <section class="band t-pink voices" aria-labelledby="vo-h">
         <div class="band-inner">
           <div class="section-head"><h2 id="vo-h">來過的人說</h2><button class="linkish" type="button" data-action="leaveNote">留一句話</button></div>
-          <ul>${NOTES.map((n) => `<li><p>${esc(n)}</p></li>`).join('')}</ul>
-          <p class="fine">改版示範的內容，不是真實留言。正式上線後，投稿經工作人員看過才會放上來。</p>
+          ${NOTES.length ? `<ul>${NOTES.map((n) => `<li><p>${esc(n)}</p></li>`).join('')}</ul>` : '<p class="voices-empty">還沒有放上來的留言。</p>'}
+          <p class="fine">投稿經工作人員看過才會放上來。</p>
         </div>
+      </section>
+      <section class="section home-letter" aria-labelledby="hl-h">
+        <div class="section-head"><h2 id="hl-h">電子報</h2><a href="#/newsletter">看詳細說明</a></div>
+        <div class="form-narrow">${newsletterForm(null)}</div>
       </section>`);
     const c = app.querySelector('canvas.wind');
     if (c) (window.mountSilk || window.mountWind)?.(c);
@@ -670,7 +674,7 @@
 
       <section class="section" id="places" aria-labelledby="pl-h">
         <div class="section-head"><h2 id="pl-h">外展場次</h2></div>
-        <p class="meta">外展不用預約，在公告時間內直接到現場即可。以下為示範資料。</p>
+        <p class="meta">外展不用預約，在公告時間內直接到現場即可。</p>
         ${outreach.length ? `<ul class="outreach-list">${outreach.map((o) => `<li class="outreach">
           <span class="ag-kind k-out">${esc(o.region)}</span>
           <strong>${esc(o.location)}</strong>
@@ -683,7 +687,7 @@
       <section class="section" aria-labelledby="fs-h">
         <div class="section-head"><h2 id="fs-h">第一次來？流程是這樣</h2></div>
         <ol class="steps">${FIRST_STEPS.map(([t, d]) => `<li><strong>${esc(t)}</strong><p>${esc(d)}</p></li>`).join('')}</ol>
-        <p class="fine">以上為示範流程，實際以現場工作人員說明為準。</p>
+        <p class="fine">實際以現場工作人員說明為準。</p>
       </section>
 
       <section class="section tools" aria-label="來之前可以先做的事">
@@ -1188,7 +1192,6 @@
     if (seq !== renderSeq) return;
     view(`
       ${pageHead('我的', '你存過的預約代碼與諮詢單號。這些資料只存在這台裝置，部屋看不到。')}
-      <div class="notice"><p>${icon('user')} 按頁首「快速離開」會立刻清除這裡的所有紀錄。共用裝置請記得清除。</p></div>
       ${rows.length ? `<ul class="wallet">${rows.map(({ w, status, extra }) => `<li class="wallet-item">
         <div><span class="ag-kind ${w.type === 'appt' ? 'k-test' : w.type === 'consult' ? 'k-group' : 'k-other'}">${esc(WALLET_TYPE[w.type] || '紀錄')}</span>
           <strong class="code-inline">${esc(w.code)}</strong>
@@ -1316,7 +1319,7 @@
         <li><strong>培訓</strong><p>給第一線工作者、輔導老師、志工的友善服務培訓。</p></li>
         <li><strong>參訪與空間使用</strong><p>帶班級或團體來六樓看看，或借用空間辦小型聚會。</p></li>
       </ul>
-      <p class="fine">以上合作類型為改版示範的整理，實際項目以部屋回覆為準。</p>
+      <p class="fine">實際項目以部屋回覆為準。</p>
       <section class="section" aria-labelledby="pf-h">
         <div class="section-head"><h2 id="pf-h">送出邀約</h2><a href="#/news">新聞稿與報導</a></div>
         <form class="card form-wide stack" data-form="partner">
@@ -1509,7 +1512,7 @@
       ${pageHead('篩檢前問卷', '來之前先在手機上填好，現場就能直接開始。答案只存在這個分頁，不會送出。', { extra: langPick })}
       ${stepper}
       ${body}
-      <p class="fine">題目與翻譯取自 GisneyLand 正式站的自我健康管理問卷。這裡只做示範，不會上傳任何答案。</p>`);
+      <p class="fine">題目與翻譯取自 GisneyLand 正式站的自我健康管理問卷。不會上傳任何答案。</p>`);
   }
   handlers.change.prepLang = (el) => { const st = prepState(); st.lang = el.value; prepSave(st); history.replaceState(null, '', '#/testing/prep'); render(); };
   handlers.change.prepAns = (el) => {
@@ -1644,7 +1647,7 @@
           <canvas class="sign-pad" width="600" height="200" aria-label="簽名區"></canvas>
           <div><button class="btn ghost small" type="button" data-action="clearSign">清除簽名</button></div>
         </div>
-        <p class="fine">簽到資料和篩檢問卷分開保存，只有授權的工作人員看得到。示範版本不會上傳簽名圖檔。</p>
+        <p class="fine">簽到資料和篩檢問卷分開保存，只有授權的工作人員看得到。</p>
         <button class="btn primary block" type="submit">送出簽到</button>
       </form>`);
     const c = app.querySelector('.sign-pad');
@@ -1704,7 +1707,7 @@
         <span class="news-kind">${esc(TYPE_TEXT[p.type] || p.type)}</span>
         <h1>${esc(cleanTitle(p.title))}</h1>
         ${p.published_at ? `<p class="meta">${esc(fmtDay(p.published_at))}</p>` : ''}
-        ${p.body ? `<div class="body">${esc(p.body)}</div>` : '<p class="muted">這篇的內文在原站。改版示範只收錄標題。</p>'}
+        ${p.body ? `<div class="body">${esc(p.body)}</div>` : '<p class="muted">這篇的內文請至原站閱讀。</p>'}
         ${source ? `<p style="margin-top:18px"><a class="btn ghost small" href="${esc(source)}" target="_blank" rel="noopener noreferrer">到原站閱讀 ${icon('external')}</a></p>` : ''}
       </article>`);
   }
@@ -1809,6 +1812,51 @@
     } catch (e) { toast(errMsg(e), 'err'); }
   };
 
+  /* ---------- 電子報（雙重確認：先寄確認信，點了連結才開始寄） ---------- */
+  const newsletterForm = (headingId) => `<form class="card form-narrow stack" data-form="newsletter"${headingId ? ` aria-labelledby="${headingId}"` : ' aria-label="訂閱電子報"'}>
+      ${headingId ? `<h2 id="${headingId}">每月一封，寄到你的信箱</h2>` : ''}
+      <p class="meta">內容以活動、篩檢時段與公告為主。送出後會先寄確認信，點了信中的連結才會開始收到。</p>
+      <label class="field">Email<input type="email" name="email" required maxlength="120" autocomplete="email" placeholder="you@example.com"></label>
+      <button class="btn primary" type="submit">送出，寄確認信給我</button>
+    </form>`;
+  function viewNewsletter() {
+    view(`
+      ${pageHead('電子報', '活動、篩檢時段與公告，整理後寄給你。', { eyebrow: '訂閱' })}
+      <section class="section">
+        <div class="form-narrow">${newsletterForm('nl-h')}</div>
+        
+      </section>`);
+  }
+  handlers.submit.newsletter = async (f) => {
+    const v = readForm(f);
+    try {
+      const r = await api.subscribe(v.email);
+      if (r.status === 'confirmed') {
+        f.outerHTML = `<div class="done form-narrow"><h2>這個信箱已經訂閱了</h2><p>謝謝你，之後會收到電子報。</p></div>`;
+        return;
+      }
+      const demo = r.confirm_token_demo
+        ? `<p class="fine"><a href="#/newsletter/confirm?token=${esc(r.confirm_token_demo)}">前往確認</a></p>`
+        : '';
+      f.outerHTML = `<div class="done form-narrow"><h2>還差一步</h2><p>請到信箱點擊確認連結，確認後才會開始收到電子報。</p>${demo}</div>`;
+    } catch (e) { toast(errMsg(e), 'err'); }
+  };
+  async function viewNewsletterConfirm(seq) {
+    const token = new URLSearchParams(location.hash.split('?')[1] || '').get('token') || '';
+    if (!token) {
+      view(`${pageHead('確認訂閱', '')}<div class="notice err"><p>確認連結不完整，請從信件中的連結再點一次。</p></div><div class="row"><a class="btn ghost" href="#/newsletter">回到電子報</a></div>`);
+      return;
+    }
+    try {
+      await api.subscribeConfirm(token);
+      if (seq !== renderSeq) return;
+      view(`${pageHead('訂閱完成', '謝謝你，之後會收到電子報。')}<div class="row"><a class="btn primary" href="#/events">看近期活動</a><a class="btn ghost" href="#/">回首頁</a></div>`);
+    } catch (e) {
+      if (seq !== renderSeq) return;
+      view(`${pageHead('這個連結無法使用', '確認連結可能已經用過，或網址打錯了。')}<div class="row"><a class="btn primary" href="#/newsletter">重新訂閱</a></div>`);
+    }
+  }
+
   /* ---------- 問與答（關鍵字小幫手，不送出、不保存） ---------- */
   /* 問答資料在 js/chat-faq.js，後台可以修改 */
   const FAQ_LIST = () => window.FCH_CHAT.getChatConfig().faq;
@@ -1845,7 +1893,7 @@
       <div class="card" style="margin-top:14px">
         <h2>本機紀錄</h2>
         <p class="meta">「我的」裡存了 ${wallet.get().length} 筆代碼。按頁首「快速離開」會一併清除。</p>
-        ${api.mode === 'mock' ? '<p class="meta">目前為示範資料層，寫入的內容只保存在這台裝置。</p><button class="btn ghost" type="button" data-action="resetDemo">重設示範資料</button>' : ''}
+        
       </div>`);
   }
   handlers.click.setting = (el) => {
@@ -1892,11 +1940,36 @@
         </section>
         <section>
           <h2>關於這個網站</h2>
-          <p>這是改版示範，不是官方網站。公告標題取自原站首頁快照（擷取日 ${esc((site && site.demo_captured_at) || '—')}）；場次、地點與商品皆為虛構示範資料。</p>
+          <p>公告標題取自原站首頁（擷取日 ${esc((site && site.demo_captured_at) || '—')}）。</p>
           <p>原站：<a href="${esc(source)}" target="_blank" rel="noopener noreferrer">${esc(source)}</a></p>
           <p class="fine">${esc(footer.copyright_line || '')}</p>
         </section>
       </div>`);
+  }
+
+  /* ---------- 隱私權、資訊安全、著作權（正式條文待單位提供，這裡只說明本站目前的做法） ---------- */
+  function legalPage(title, lead, sections) {
+    view(`${pageHead(title, lead, { eyebrow: '法律與說明' })}
+      
+      <div class="legal">${sections.map(([h, items]) => `<section class="section"><h2>${esc(h)}</h2><ul class="bullets">${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>`).join('')}</div>`);
+  }
+  function viewPrivacy() {
+    legalPage('隱私權保護', '我們盡量只收集必要的資料。', [
+      ['我們不做什麼', ['不載入追蹤碼、廣告或第三方字型。', '不會把你的瀏覽行為提供給第三方。']],
+      ['我們請你提供什麼', ['預約、諮詢、報名只需要暱稱或預約代碼，不需實名。', '聯絡方式（電話或 Email）一律選填。', '電子報只在你填寫 Email 並點了確認連結後才會寄送。']],
+      ['資料存在哪裡', ['「我的」裡的代碼只存在你目前使用的裝置。', '按頁首「快速離開」會清除這台裝置上的紀錄並立刻離開。']],
+    ]);
+  }
+  function viewSecurity() {
+    legalPage('資訊安全', '怎麼保護你的資料，以及你可以怎麼做。', [
+      ['請不要在網站上填寫', ['身分證字號或其他能認出你的證件號碼。送出前系統會偵測並攔下。', '完整姓名、工作單位或住址等可辨識的資訊。']],
+      ['你可以這樣做', ['在共用裝置上使用後，按「快速離開」，或到「我的」刪除代碼。', '預約代碼與諮詢單號只給自己知道，不要轉傳給別人。']],
+    ]);
+  }
+  function viewCopyright() {
+    legalPage('著作權聲明', '這個網站的內容與來源說明。', [
+      ['內容來源', ['首頁公告標題取自原站首頁快照，著作權屬原單位。']],
+    ]);
   }
 
   /* ---------- 義賣小物 ---------- */
@@ -1936,7 +2009,7 @@
     const { items } = await api.products();
     if (seq !== renderSeq) return;
     view(`
-      ${pageHead('義賣小物', '所得用於社群服務。示範版本不會收款或寄出商品。', { eyebrow: '支持部屋' })}
+      ${pageHead('義賣小物', '所得用於社群服務。', { eyebrow: '支持部屋' })}
       <ul class="product-grid">${productCards(items, cart.get()) || ''}</ul>
       ${items.length ? '' : empty('目前沒有可選購的商品')}`);
     renderCartBar();
@@ -2011,7 +2084,7 @@
             <label class="pill"><input type="radio" name="payment" value="transfer"><span>轉帳</span></label></div></fieldset>
           <label class="field">轉帳後五碼 <span class="hint">選擇轉帳時必填</span><input name="transfer_last5" inputmode="numeric" pattern="[0-9]{5}" maxlength="5"></label>
           <label class="field">備註 <span class="hint">選填</span><textarea name="note" maxlength="300" rows="2"></textarea></label>
-          <p class="fine">示範版本不會收款，也不會寄出商品。</p>
+          
           <button class="btn primary lg block" type="submit">送出訂單</button>
         </form>
       </div>`);
@@ -2169,6 +2242,8 @@
     [/^\/outreach$/, viewTestingHub, 'testing'],
     [/^\/news$/, viewNews, ''],
     [/^\/news\/([^/]+)$/, viewPost, '', 'books'],
+    [/^\/newsletter$/, viewNewsletter, ''],
+    [/^\/newsletter\/confirm$/, viewNewsletterConfirm, ''],
     [/^\/resources$/, viewResources, ''],
     [/^\/resources\/([^/]+)$/, viewResource, '', 'books'],
     [/^\/links$/, viewLinks, ''],
@@ -2177,6 +2252,9 @@
     [/^\/contact$/, viewContact, ''],
     [/^\/settings$/, viewSettings, ''],
     [/^\/about$/, viewAbout, ''],
+    [/^\/privacy$/, viewPrivacy, ''],
+    [/^\/security$/, viewSecurity, ''],
+    [/^\/copyright$/, viewCopyright, ''],
   ];
   function currentPath() {
     const raw = (location.hash || '#/').replace(/^#/, '');
@@ -2242,7 +2320,6 @@
     const mode = cfg.apiMode === 'remote' ? 'remote' : 'mock';
     api = mode === 'remote' ? createRemoteClient(cfg.apiBase) : await createMaeveMock();
     try { site = await api.site(); } catch (e) { site = {}; }
-    $('#demo-badge').hidden = mode !== 'mock';
     applyTitle();
     applyDoor();
     setInterval(applyDoor, 5 * 60 * 1000);

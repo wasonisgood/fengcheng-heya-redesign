@@ -299,7 +299,7 @@ GisneyLand 風城部屋是「台灣北區同志社群服務中心」，服務桃
 | P1 | 義賣小物線上選購 | 購物車、庫存控制、取消訂單自動回補庫存 | `/products`、`/orders` |
 | P1 | 後台內容管理與角色權限 | admin / editor / counselor 三種角色 | `/admin/*` |
 | P2 | 互助團體報名 | 報名、候補、團體資訊 | `/groups/:id/signup` |
-| P2 | 電子報（雙重確認） | 先寄確認信，確認後才發送；可退訂（待實作） | `/subscriptions` |
+| P2 | 電子報（雙重確認） | 先寄確認信，確認後才發送；前台訂閱表單、`#/newsletter`、確認頁 `#/newsletter/confirm` 已實作。寄信與退訂待單位串接（退訂 API 尚未提供） | `/subscriptions`、`/subscriptions/confirm` |
 | P2 | 離線瀏覽（PWA） | 應用殼層離線可開啟；API 不快取 | `sw.js` |
 | P2 | 日文版 | 沿用原站 `/jp` 的需求，以 i18n 方式加入 | 待規劃 |
 

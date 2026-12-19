@@ -272,6 +272,9 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 
 /* ---------- 面板、提示 ---------- */
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 20px; }
+/* 首頁電子報卡片：不論深淺主題都用淺底深字，避免繼承到淺色文字 */
+.home-letter .card { background: #FFFFFF; color: #1A1024; }
+.home-letter .card .meta { color: #3D3348; }
 .notice { border-left: 4px solid var(--glass); background: var(--glass-tint); padding: 14px 16px; border-radius: 0 var(--r-plate) var(--r-plate) 0; margin: 16px 0; }
 .notice p:last-child { margin: 0; }
 .notice.err { border-color: var(--signal); background: var(--signal-tint); }

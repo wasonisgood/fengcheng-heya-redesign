@@ -1,7 +1,7 @@
 {
-  "name": "風城部屋改版示範",
+  "name": "風城部屋",
   "short_name": "風城部屋",
-  "description": "手機優先的匿名篩檢預約、諮詢、活動與義賣小物（改版示範，非官方網站）",
+  "description": "手機優先的匿名篩檢預約、諮詢、活動與義賣小物",
   "start_url": "./#/",
   "scope": "./",
   "display": "standalone",
