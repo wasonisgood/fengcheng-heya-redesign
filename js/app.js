@@ -508,14 +508,8 @@
   handlers.click.triBack = (el) => { TRI.length = Number(el.dataset.i); renderGenkan(); };
 
   /* ---------- 來過的人說（示範內容；投稿需經審核） ---------- */
-  const NOTES = [
-    '第一次來超緊張，結果工作人員很溫柔，15 分鐘就結束了。',
-    '在這裡第一次把話說出口，沒有人覺得奇怪。',
-    '團體讓我知道，不是只有我一個人在撐。',
-    '帶朋友來篩檢，他說下次要自己來。',
-    '彩虹文化祭那天，第一次牽著他的手走過東門圓環。',
-    '半夜打開網站，看到「你不是一個人」，就先睡著了。',
-  ];
+  // 「來過的人說」的留言：示範用的測試留言已全部移除；正式留言需經工作人員審核後才放上來
+  const NOTES = [];
   handlers.click.leaveNote = () => {
     openDialog(`<form class="sheet-body stack" data-form="note">
       <div class="sheet-head"><h2>留一句話給下一個人</h2><button class="icon-btn" type="button" data-close aria-label="關閉">${icon('x')}</button></div>
@@ -621,8 +615,8 @@
       <section class="band t-pink voices" aria-labelledby="vo-h">
         <div class="band-inner">
           <div class="section-head"><h2 id="vo-h">來過的人說</h2><button class="linkish" type="button" data-action="leaveNote">留一句話</button></div>
-          <ul>${NOTES.map((n) => `<li><p>${esc(n)}</p></li>`).join('')}</ul>
-          <p class="fine">改版示範的內容，不是真實留言。正式上線後，投稿經工作人員看過才會放上來。</p>
+          ${NOTES.length ? `<ul>${NOTES.map((n) => `<li><p>${esc(n)}</p></li>`).join('')}</ul>` : '<p class="voices-empty">還沒有放上來的留言。</p>'}
+          <p class="fine">投稿經工作人員看過才會放上來。</p>
         </div>
       </section>
       <section class="section home-letter" aria-labelledby="hl-h">
@@ -1192,7 +1186,6 @@
     if (seq !== renderSeq) return;
     view(`
       ${pageHead('我的', '你存過的預約代碼與諮詢單號。這些資料只存在這台裝置，部屋看不到。')}
-      <div class="notice"><p>${icon('user')} 按頁首「快速離開」會立刻清除這裡的所有紀錄。共用裝置請記得清除。</p></div>
       ${rows.length ? `<ul class="wallet">${rows.map(({ w, status, extra }) => `<li class="wallet-item">
         <div><span class="ag-kind ${w.type === 'appt' ? 'k-test' : w.type === 'consult' ? 'k-group' : 'k-other'}">${esc(WALLET_TYPE[w.type] || '紀錄')}</span>
           <strong class="code-inline">${esc(w.code)}</strong>
@@ -1948,6 +1941,32 @@
       </div>`);
   }
 
+  /* ---------- 隱私權、資訊安全、著作權（正式條文待單位提供，這裡只說明本站目前的做法） ---------- */
+  function legalPage(title, lead, sections) {
+    view(`${pageHead(title, lead, { eyebrow: '法律與說明' })}
+      <div class="notice"><p>正式條文待風城部屋提供確認。以下是改版示範目前的實際做法。</p></div>
+      <div class="legal">${sections.map(([h, items]) => `<section class="section"><h2>${esc(h)}</h2><ul class="bullets">${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>`).join('')}</div>`);
+  }
+  function viewPrivacy() {
+    legalPage('隱私權保護', '我們盡量只收集必要的資料。', [
+      ['我們不做什麼', ['不載入追蹤碼、廣告或第三方字型。', '不會把你的瀏覽行為提供給第三方。']],
+      ['我們請你提供什麼', ['預約、諮詢、報名只需要暱稱或預約代碼，不需實名。', '聯絡方式（電話或 Email）一律選填。', '電子報只在你填寫 Email 並點了確認連結後才會寄送。']],
+      ['資料存在哪裡', ['「我的」裡的代碼只存在你目前使用的裝置。', '按頁首「快速離開」會清除這台裝置上的紀錄並立刻離開。']],
+    ]);
+  }
+  function viewSecurity() {
+    legalPage('資訊安全', '怎麼保護你的資料，以及你可以怎麼做。', [
+      ['請不要在網站上填寫', ['身分證字號或其他能認出你的證件號碼。送出前系統會偵測並攔下。', '完整姓名、工作單位或住址等可辨識的資訊。']],
+      ['你可以這樣做', ['在共用裝置上使用後，按「快速離開」，或到「我的」刪除代碼。', '預約代碼與諮詢單號只給自己知道，不要轉傳給別人。']],
+    ]);
+  }
+  function viewCopyright() {
+    legalPage('著作權聲明', '這個網站的內容與來源說明。', [
+      ['內容來源', ['首頁公告標題取自原站首頁快照，著作權屬原單位。', '場次、地點、商品與留言皆為改版示範的虛構內容，不代表真實服務。']],
+      ['程式碼', ['示範程式碼的授權尚未指定。']],
+    ]);
+  }
+
   /* ---------- 義賣小物 ---------- */
   function productCards(items, c) {
     const groups = [];
@@ -2228,6 +2247,9 @@
     [/^\/contact$/, viewContact, ''],
     [/^\/settings$/, viewSettings, ''],
     [/^\/about$/, viewAbout, ''],
+    [/^\/privacy$/, viewPrivacy, ''],
+    [/^\/security$/, viewSecurity, ''],
+    [/^\/copyright$/, viewCopyright, ''],
   ];
   function currentPath() {
     const raw = (location.hash || '#/').replace(/^#/, '');
