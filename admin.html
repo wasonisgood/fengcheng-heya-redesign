@@ -5,49 +5,51 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <meta name="referrer" content="no-referrer">
-  <title>後台｜風城部屋改版示範</title>
+  <meta name="theme-color" content="#120B26">
+  <title>工作台｜風城部屋改版示範</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/styles.css?v=43">
+  <link rel="preload" href="fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/styles.css?v=44">
 </head>
-<body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <strong>後台管理</strong>
-      <span class="demo-badge" id="mode-badge">—</span>
-      <div class="topbar-actions">
-        <a class="btn ghost mini" href="index.html">回前台</a>
-        <button class="btn danger mini" id="logout" type="button" hidden>登出</button>
+<body class="office">
+  <a class="skip-link" href="#office-main">跳到主要內容</a>
+  <div class="office-shell">
+    <aside class="office-side" aria-label="工作台選單">
+      <a class="office-brand" href="#/today">
+        <span class="brand-flag" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span><b lang="en">GisneyLand</b><small>部屋工作台</small></span>
+      </a>
+      <div class="office-who" id="office-who"></div>
+      <nav class="office-nav" id="office-nav"></nav>
+      <div class="office-side-foot">
+        <span class="demo-badge" id="mode-badge">示範模式</span>
+        <a href="index.html">回前台</a>
       </div>
+    </aside>
+    <div class="office-body">
+      <header class="office-top">
+        <button class="office-menu" type="button" data-act="toggleNav" aria-expanded="false" aria-controls="office-nav">選單</button>
+        <p class="office-crumb" id="office-crumb"></p>
+        <p class="office-clock" id="office-clock" aria-live="polite"></p>
+      </header>
+      <main id="office-main" class="office-main" tabindex="-1"></main>
     </div>
-  </header>
-
-  <div class="admin-wrap">
-    <section id="login" class="login" hidden>
-      <h1>後台登入</h1>
-      <p class="muted">請輸入後台權杖（由系統管理員發放）。權杖只保存在本分頁的 sessionStorage，關閉分頁即清除。</p>
-      <form class="stack" data-form="login">
-        <label>權杖<input type="password" name="token" required autocomplete="off"></label>
-        <button class="btn block" type="submit">登入</button>
-      </form>
-    </section>
-
-    <section id="console" hidden>
-      <div class="admin-tabs" role="tablist" aria-label="後台功能">
-        <button class="tab-btn" role="tab" data-tab="stats" aria-pressed="true">概覽</button>
-        <button class="tab-btn" role="tab" data-tab="consultations" aria-pressed="false">諮詢</button>
-        <button class="tab-btn" role="tab" data-tab="appointments" aria-pressed="false">預約</button>
-        <button class="tab-btn" role="tab" data-tab="orders" aria-pressed="false">訂單</button>
-        <button class="tab-btn" role="tab" data-tab="posts" aria-pressed="false">文章</button>
-        <button class="tab-btn" role="tab" data-tab="products" aria-pressed="false">商品庫存</button>
-        <button class="tab-btn" role="tab" data-tab="audit" aria-pressed="false">稽核紀錄</button>
-      </div>
-      <div id="panel"></div>
-    </section>
   </div>
 
-  <script src="js/config.js?v=15"></script>
-  <script src="js/api.js?v=15"></script>
-  <script src="js/maeve-mock.js?v=15"></script>
-  <script src="js/admin.js?v=15"></script>
+  <section id="login" class="login" hidden>
+    <h1>工作台登入</h1>
+    <p class="muted">請輸入後台權杖（由系統管理員發放）。權杖只保存在本分頁的 sessionStorage，關閉分頁即清除。</p>
+    <form class="stack" data-form="login">
+      <label class="field">權杖<input type="password" name="token" required autocomplete="off"></label>
+      <button class="btn primary block" type="submit">登入</button>
+    </form>
+  </section>
+
+  <script src="js/config.js?v=44"></script>
+  <script src="js/api.js?v=44"></script>
+  <script src="js/maeve-mock.js?v=44"></script>
+  <script src="js/chat-faq.js?v=44"></script>
+  <script src="js/office-store.js?v=44"></script>
+  <script src="js/admin.js?v=44"></script>
 </body>
 </html>
