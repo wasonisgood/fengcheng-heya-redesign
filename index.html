@@ -3,40 +3,37 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="風城部屋改版示範：匿名篩檢預約、匿名諮詢、活動報名與義賣小物（非官方網站）。">
-  <meta name="theme-color" content="#24123F">
+  <meta name="description" content="風城部屋：匿名篩檢預約、匿名諮詢、活動報名與義賣小物。">
+  <meta name="theme-color" content="#750787">
   <meta name="referrer" content="no-referrer">
-  <title>風城部屋改版示範</title>
+  <title>風城部屋</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="css/styles.css?v=32">
+  <link rel="preload" href="fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/styles.css?v=45">
 </head>
 <body>
   <a class="skip-link" href="#app">跳到主要內容</a>
 
-  <div class="wind" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <header class="site-header">
     <div class="header-inner">
       <a class="brand" href="#/" aria-label="風城部屋，回首頁">
-        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
-          <path class="bm-house" d="M6 36V17L20 6l14 11v19H24V26a4 4 0 0 0-8 0v10z"/>
-          <path class="bm-w1" d="M1 21h13"/><path class="bm-w2" d="M3 26h9"/><path class="bm-w3" d="M28 13h11"/>
-        </svg>
+        <span class="brand-flag" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
         <span class="brand-text">
+          <span class="brand-latin" lang="en">GisneyLand</span>
           <span class="brand-name" id="brand-name">風城部屋</span>
-          <span class="brand-sub">GisneyLand · 桃竹苗同志社群服務</span>
         </span>
       </a>
       <nav class="site-nav" id="site-nav" aria-label="主要導覽"></nav>
       <div class="header-actions">
-        <span class="demo-badge" id="demo-badge" hidden>改版示範</span>
+        
         <button class="icon-btn" type="button" data-action="openSearch" aria-label="搜尋（快捷鍵 /）">
           <svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
         </button>
         <button class="icon-btn" type="button" data-action="openMenu" aria-label="全部服務選單" aria-haspopup="dialog">
           <svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </button>
-        <button class="quick-exit" type="button" data-action="quickExit" title="立即離開並清除本機紀錄">快速離開</button>
+        <button class="quick-exit" type="button" data-action="quickExit" title="清除這台裝置上的紀錄並立刻離開。鍵盤：連按兩下 Esc">快速離開</button>
       </div>
     </div>
   </header>
@@ -49,31 +46,41 @@
   <nav class="bottom-nav" id="bottom-nav" aria-label="手機導覽"></nav>
 
   <footer class="site-footer">
+    <p class="footer-mark" aria-hidden="true">GisneyLand</p>
     <div class="footer-inner">
       <section class="footer-help" aria-labelledby="ft-help">
         <h2 id="ft-help">隨時可以打的電話</h2>
         <ul class="phone-list">
-          <li><a href="tel:0800010569"><b>0800-010-569</b><span>同志健康免費諮詢專線（你10，我69）</span></a></li>
-          <li><a href="tel:1922"><b>1922</b><span>疫情通報及諮詢服務專線</span></a></li>
-          <li><a href="tel:1925"><b>1925</b><span>安心專線，24 小時</span></a></li>
-          <li><a href="tel:119"><b>119</b><span>緊急救護</span></a></li>
+          <li><a href="tel:0800010569"><b class="num">0800-010-569</b><span>同志健康免費諮詢專線</span></a></li>
+          <li><a href="tel:1922"><b class="num">1922</b><span>疫情通報及諮詢專線</span></a></li>
+          <li><a href="tel:1925"><b class="num">1925</b><span>安心專線，24 小時</span></a></li>
+          <li><a href="tel:119"><b class="num">119</b><span>緊急救護</span></a></li>
         </ul>
+      </section>
+      <section class="footer-where" aria-labelledby="ft-where">
+        <h2 id="ft-where">部屋在這裡</h2>
+        <p>新竹市東區民族路 25 號 6 樓<br>站前 SOGO 對面，搭電梯上六樓</p>
+        <p><span class="num">03-5237969</span>　週二至週六 <span class="num">14:00–22:00</span></p>
       </section>
       <nav class="footer-map" id="footer-map" aria-label="網站地圖"></nav>
       <div class="footer-base">
-        <p>本站為改版示範，非 GisneyLand 風城部屋官方網站；場次、地點與商品皆為示範資料。健康資訊為一般性說明，不能取代醫療判斷。</p>
-        <p>本站不使用追蹤碼與第三方字型。<a href="#/about">隱私與資訊安全</a>・<a href="#/settings">閱讀設定</a></p>
+        <p>健康資訊是一般性說明，不能取代醫療判斷。</p>
+        <p>不使用追蹤碼與第三方字型。<a href="#/about">隱私承諾</a>　<a href="#/privacy">隱私權保護</a>　<a href="#/security">資訊安全</a>　<a href="#/copyright">著作權聲明</a>　<a href="#/settings">閱讀設定</a></p>
       </div>
     </div>
   </footer>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/config.js?v=32"></script>
-  <script src="js/validate.js?v=33"></script>
-  <script src="js/api.js?v=33"></script>
-  <script src="js/maeve-mock.js?v=32"></script>
-  <script src="js/app.js?v=32"></script>
+  <script src="js/config.js?v=45"></script>
+  <script src="js/validate.js?v=46"></script>
+  <script src="js/api.js?v=46"></script>
+  <script src="js/maeve-mock.js?v=45"></script>
+  <script src="js/prep-i18n.js?v=45"></script>
+  <script src="js/wind.js?v=45"></script>
+  <script src="js/silk.js?v=45"></script>
+  <script src="js/chat-faq.js?v=45"></script>
+  <script src="js/app.js?v=45"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {});

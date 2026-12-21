@@ -66,7 +66,9 @@
       resource: (id) => get(`/resources/${encodeURIComponent(id)}`),
       links: () => get('/links'),
       subscribe: (email) => post('/subscriptions', V.subscribe({ email })),
-      confirmSubscription: (token) => post('/subscriptions/confirm', { token: String(token || '') }),
+      subscribeConfirm: (token) => post('/subscriptions/confirm', { token: String(token || '') }),
+      // 示範資料重設只在 mock 模式有效；遠端模式不做任何事
+      reset: () => Promise.resolve(false),
       contact: (body) => post('/contact', V.contact(body || {})),
 
       // 後台（需要權杖）

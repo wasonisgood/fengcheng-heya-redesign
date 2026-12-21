@@ -1,12 +1,12 @@
 {
-  "name": "風城部屋改版示範",
+  "name": "風城部屋",
   "short_name": "風城部屋",
-  "description": "手機優先的匿名篩檢預約、諮詢、活動與義賣小物（改版示範，非官方網站）",
+  "description": "手機優先的匿名篩檢預約、諮詢、活動與義賣小物",
   "start_url": "./#/",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F6F2F8",
-  "theme_color": "#2C1A3B",
+  "background_color": "#F5F7F4",
+  "theme_color": "#0B6B61",
   "lang": "zh-Hant-TW",
   "icons": [
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }

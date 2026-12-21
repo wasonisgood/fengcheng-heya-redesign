@@ -77,13 +77,12 @@
     bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
     pin: '<path d="M12 21s6.5-5.8 6.5-11a6.5 6.5 0 0 0-13 0c0 5.2 6.5 11 6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
   };
-  const icon = (name) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[name] || ''}</svg>`;
+  const KEEP_ICONS = new Set(['x', 'check', 'external']);
+  const icon = (name) => (!KEEP_ICONS.has(name) ? '' : `<svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[name] || ''}</svg>`);
 
   const view = (html) => { app.innerHTML = html; };
   const pageHead = (title, lead = '', opts = {}) => `
     <header class="page-head${opts.tone ? ` tone-${opts.tone}` : ''}">
-      ${currentRoom && !opts.noRoom ? roomSign(currentRoom) : ''}
-      ${opts.eyebrow ? `<p class="eyebrow">${esc(opts.eyebrow)}</p>` : ''}
       <h1>${esc(title)}</h1>
       ${lead ? `<p class="lead">${esc(lead)}</p>` : ''}
       ${opts.extra || ''}
@@ -187,7 +186,7 @@
   let settings = loadSettings();
   const NEUTRAL_ICON = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect x="2" y="1.5" width="12" height="13" rx="2" fill="#8a8a8a"/><path d="M5 5h6M5 8h6M5 11h4" stroke="#fff" stroke-width="1.2"/></svg>');
   function applyTitle() {
-    document.title = settings.discreet ? '筆記' : (cfg.siteName || '風城部屋（改版示範）');
+    document.title = settings.discreet ? '筆記' : (cfg.siteName || '風城部屋');
     const link = document.querySelector('link[rel="icon"]');
     if (link) link.href = settings.discreet ? NEUTRAL_ICON : 'icon.svg';
   }
@@ -240,11 +239,19 @@
     if (el.dataset && el.dataset.input && handlers.input[el.dataset.input]) handlers.input[el.dataset.input](el, e);
   });
 
-  /* 快速離開：清除本機紀錄（我的、購物車），並以 replace 離開，讓「上一頁」回不到本站 */
+  /* 快速離開：清除本機紀錄（我的、購物車、問卷），並以 replace 離開，讓「上一頁」回不到本站。
+   * 鍵盤：連按兩下 Esc 也會觸發。 */
   handlers.click.quickExit = () => {
     try { localStorage.removeItem(WALLET_KEY); localStorage.removeItem(CART_KEY); sessionStorage.clear(); } catch (e) { /* 無法清除時仍離開 */ }
     window.location.replace(cfg.quickExitUrl || 'https://www.google.com/');
   };
+  let lastEsc = 0;
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+    const now = Date.now();
+    if (now - lastEsc < 600) handlers.click.quickExit();
+    lastEsc = now;
+  });
 
   handlers.click.walletSave = (el) => {
     const items = wallet.get();
@@ -259,7 +266,7 @@
   /* ---------- 導覽 ---------- */
   const NAV_DESKTOP = [
     ['testing', '#/testing', '篩檢'],
-    ['pep', '#/pep', 'PEP 72 小時'],
+    ['pep', '#/pep', 'PEP'],
     ['events', '#/events', '行事曆'],
     ['community', '#/community', '社群'],
     ['consult', '#/consult', '諮詢'],
@@ -273,17 +280,18 @@
     ['me', '#/me', '我的', 'user'],
   ];
   const MENU = [
-    ['健康服務', [['#/testing', '篩檢服務', '時段、地點、第一次來'], ['#/testing/book', '預約篩檢', '選時段，拿匿名代碼'], ['#/testing/lookup', '查詢或取消預約', '輸入代碼'],
+    ['健康服務', [['#/testing', '篩檢服務', '時段、流程、第一次來'], ['#/testing/book', '預約篩檢', '選時段，拿匿名代碼'], ['#/testing/lookup', '查詢或取消預約', '輸入代碼'],
+      ['#/testing/prep', '篩檢前問卷', '先在手機填好，9 種語言'], ['#/testing/map', '篩檢地點', '部屋與桃竹苗外展點'],
       ['#/testing/timing', '什麼時候驗才準', '空窗期與複驗日'], ['#/pep', 'PEP：72 小時內', '剛發生風險行為'], ['#/consult', '匿名諮詢', '寫下問題，專人回覆'],
       ['#/consult/track', '查諮詢進度', '輸入單號'], ['#/resources', '健康資源', '衛教文章']]],
-    ['社群', [['#/events', '行事曆', '篩檢、外展、團體、講座'], ['#/community', '互助團體與社群', '找到一起走的人'], ['#/store', '義賣小物', '買一件，支持部屋'], ['#/support', '支持部屋', '志工、義賣、分享']]],
-    ['給特定的你', [['#/family', '家人與朋友', '他出櫃了，我能做什麼'], ['#/partners', '學校與單位', '講座邀約、外展合作'], ['#/en', 'English・日本語', 'Services in brief']]],
-    ['關於', [['#/about', '關於部屋', '故事與隱私承諾'], ['#/news', '部屋公告', '公告、新聞稿、報導'], ['#/help', '問與答', '常見問題'], ['#/contact', '聯絡我們', '留下訊息'],
+    ['社群', [['#/events', '行事曆', '篩檢、外展、團體、講座'], ['#/community', '互助團體與社群', '找一起走的人'], ['#/pride', '彩虹文化祭', '每年秋天在新竹街上'], ['#/store', '義賣小物', '買一件，支持部屋'], ['#/support', '支持部屋', '志工、義賣、分享']]],
+    ['給特定的你', [['#/family', '家人與朋友', '他出櫃了，我能做什麼'], ['#/partners', '學校與單位', '講座、外展、參訪'], ['#/lang', 'Other languages', 'English, Bahasa, Tiếng Việt, ไทย…']]],
+    ['關於', [['#/about', '關於部屋', '我們是誰、隱私承諾'], ['#/contact', '地址與聯絡', '怎麼走、開放時間'], ['#/news', '部屋公告', '公告、新聞稿、報導'], ['#/newsletter', '電子報', '訂閱，確認後才會寄'], ['#/help', '問與答', '常見問題'],
       ['#/settings', '閱讀與隱私設定', '字級、深色、低調模式'], ['#/links', '友善連結', '夥伴單位']]],
   ];
   function mountNav() {
     $('#site-nav').innerHTML = NAV_DESKTOP.map(([k, h, t]) => `<a href="${h}" data-nav="${k}"${k === 'pep' ? ' class="nav-pep"' : ''}>${t}</a>`).join('');
-    $('#bottom-nav').innerHTML = NAV_MOBILE.map(([k, h, t, i]) => `<a href="${h}" data-nav="${k}">${icon(i)}<span>${t}</span></a>`).join('');
+    $('#bottom-nav').innerHTML = NAV_MOBILE.map(([k, h, t, i]) => `<a href="${h}" data-nav="${k}"><span>${t}</span></a>`).join('');
     $('#footer-map').innerHTML = MENU.map(([g, items]) => `<div><h2>${esc(g)}</h2><ul>${items.map(([h, t]) => `<li><a href="${h}">${esc(t)}</a></li>`).join('')}</ul></div>`).join('');
   }
   function setActiveNav(tab) {
@@ -299,7 +307,7 @@
     if (document.querySelector('dialog[open]')) return;
     openDialog(`<div class="sheet-body">
       <div class="sheet-head"><h2>全部服務</h2><button class="icon-btn" type="button" data-close aria-label="關閉選單">${icon('x')}</button></div>
-      <a class="urgent-line" href="#/pep" data-close><b>72 小時內</b>有可能接觸到 HIV？先看 PEP ${icon('arrow')}</a>
+      <a class="urgent-line" href="#/pep" data-close><b>72 小時內</b>有可能接觸到 HIV？先看 PEP</a>
       <div class="menu-grid">${menuHtml()}</div>
     </div>`, 'is-menu');
   };
@@ -354,13 +362,13 @@
   const agendaItem = (x) => {
     const d = keyDate(x.date);
     const day = d.toLocaleDateString('zh-TW', { timeZone: TZ, day: 'numeric' }).replace('日', '');
-    const sub = d.toLocaleDateString('zh-TW', { timeZone: TZ, month: 'numeric' }) + '・' + d.toLocaleDateString('zh-TW', { timeZone: TZ, weekday: 'short' }).replace('週', '');
+    const sub = `<small>${d.toLocaleDateString('zh-TW', { timeZone: TZ, month: 'numeric' })}</small><small>${d.toLocaleDateString('zh-TW', { timeZone: TZ, weekday: 'short' })}</small>`;
     const pick = x.pick ? ` data-action="pickSlot" data-loc="${esc(x.pick.loc)}" data-date="${esc(x.pick.date)}"` : '';
     return `<li class="ag ${KIND[x.kind].c}"><a href="${esc(x.href)}"${pick}>
-      <span class="ag-date" aria-hidden="true"><b>${esc(day)}</b><small>${esc(sub)}</small></span>
+      <span class="ag-date" aria-hidden="true"><b class="num">${esc(day)}</b>${sub}</span>
       <span class="ag-body"><span class="ag-kind">${esc(KIND[x.kind].t)}</span><strong>${esc(x.title)}</strong>
-        <span class="meta"><span class="sr-only">${esc(keyLabel(x.date))}，</span>${esc(x.time)}${x.where ? `・${esc(x.where)}` : ''}</span></span>
-      ${icon('arrow')}</a></li>`;
+        <span class="meta"><span class="sr-only">${esc(keyLabel(x.date))}，</span><span>${esc(x.time)}</span>${x.where ? `<span>${esc(x.where)}</span>` : ''}</span></span>
+     </a></li>`;
   };
 
   /* 從任何地方選定時段後進入預約頁 */
@@ -376,43 +384,36 @@
     <span class="qs-day">${esc(fmtShort(s.starts_at))}</span><strong>${esc(fmtTime(s.starts_at))}</strong>
     <span class="meta">${esc(loc ? loc.name : '')}・剩 ${Math.max(0, s.available || 0)} 位</span></button>`;
 
-  /* ---------- 房間：部屋的平面圖就是網站的導覽 ---------- */
-  const ROOMS = {
-    test: { name: '篩檢室', fn: '匿名篩檢・預約', href: '#/testing', next: ['talk', 'board'] },
-    talk: { name: '談話室', fn: '匿名諮詢・專線', href: '#/consult', next: ['test', 'lounge'] },
-    lounge: { name: '客廳', fn: '互助團體・社群', href: '#/community', next: ['board', 'shop'] },
-    board: { name: '布告欄', fn: '行事曆・外展場次', href: '#/events', next: ['lounge', 'test'] },
-    shop: { name: '小賣部', fn: '義賣小物', href: '#/store', next: ['lounge', 'books'] },
-    books: { name: '書架', fn: '健康資源・公告', href: '#/resources', next: ['talk', 'test'] },
-    window: { name: '窗邊', fn: '給家人與朋友', href: '#/family', next: ['talk', 'books'] },
-    guest: { name: '會客室', fn: '學校與單位合作', href: '#/partners', next: ['board', 'books'] },
-  };
-  let currentRoom = null;
-  const roomSign = (k) => (ROOMS[k] ? `<p class="room-sign r-${k}"><span class="rs-lamp" aria-hidden="true"></span><b>${esc(ROOMS[k].name)}</b><small>${esc(ROOMS[k].fn)}</small></p>` : '');
-  const nextRooms = (k) => (ROOMS[k] && ROOMS[k].next ? `<nav class="next-rooms" aria-label="隔壁房間"><h2>隔壁房間</h2><div>
-    ${ROOMS[k].next.map((n) => `<a class="nr r-${n}" href="${ROOMS[n].href}"><b>${esc(ROOMS[n].name)}</b><span>${esc(ROOMS[n].fn)}</span></a>`).join('')}
-    <a class="nr r-entry" href="#/"><b>回玄關</b><span>重新說說你的狀況</span></a></div></nav>` : '');
-
-  /* ---------- 燈有沒有亮：開放時間（示範，上線前由單位確認） ---------- */
-  const HOURS = { 0: null, 1: null, 2: [14, 21], 3: [14, 21], 4: [14, 21], 5: [14, 21], 6: [13, 18] };
+  /* ---------- 營業時間（取自 GisneyLand 正式站：週二至週六 14:00–22:00） ---------- */
+  const HOURS = { 0: null, 1: null, 2: [14, 22], 3: [14, 22], 4: [14, 22], 5: [14, 22], 6: [14, 22] };
   const WEEKDAY = '日一二三四五六';
+  const PLACE = {
+    address: '新竹市東區民族路 25 號 6 樓',
+    phone: '03-5237969',
+    line: 'gisneyland',
+    lat: 24.8035879, lng: 120.9718535,
+  };
   function doorStatus(d = new Date()) {
     const tp = new Date(d.toLocaleString('en-US', { timeZone: TZ }));
     const dow = tp.getDay();
     const h = tp.getHours() + tp.getMinutes() / 60;
     const today = HOURS[dow];
-    if (today && h >= today[0] && h < today[1]) return { open: true, text: `部屋現在開著，今天到 ${today[1]}:00`, short: '開著' };
+    if (today && h >= today[0] && h < today[1]) return { open: true, text: `營業中，今天開到 ${today[1]}:00`, sign: '營業中', when: ['開到', `${today[1]}:00`] };
     for (let i = 0; i < 8; i++) {
       const day = (dow + i) % 7;
       const hrs = HOURS[day];
       if (hrs && (i > 0 || h < hrs[0])) {
         const label = i === 0 ? '今天' : i === 1 ? '明天' : `週${WEEKDAY[day]}`;
-        return { open: false, text: `部屋熄燈了，${label} ${hrs[0]}:00 開門`, short: '熄燈' };
+        return { open: false, text: `休息中，${label} ${hrs[0]}:00 開門`, sign: '休息中', when: [`${label}開門`, `${hrs[0]}:00`] };
       }
     }
-    return { open: false, text: '部屋熄燈了', short: '熄燈' };
+    return { open: false, text: '休息中', sign: '休息中', when: ['', ''] };
   }
   function applyDoor() { document.documentElement.dataset.door = doorStatus().open ? 'open' : 'closed'; }
+  const hoursTable = () => `<table class="hours"><caption class="sr-only">開放時間</caption><tbody>
+    ${[1, 2, 3, 4, 5, 6, 0].map((d) => `<tr${new Date(new Date().toLocaleString('en-US', { timeZone: TZ })).getDay() === d ? ' class="is-today"' : ''}><th scope="row">週${WEEKDAY[d]}</th><td class="num">${HOURS[d] ? `${HOURS[d][0]}:00–${HOURS[d][1]}:00` : '休息'}</td></tr>`).join('')}
+  </tbody></table>`;
+  const mapsHref = () => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${PLACE.lat},${PLACE.lng}`)}`;
 
   /* ---------- 玄關：用幾個問題問出狀況，直接給下一步 ---------- */
   const TREE = {
@@ -488,16 +489,13 @@
     let tail;
     if (TREE[node]) {
       const q = TREE[node];
-      const tag = node === 'start' ? 'h1' : 'h2';
-      tail = `<${tag} class="ask" id="ask-${node}" tabindex="-1">${esc(q.q)}</${tag}>
+      tail = `<h2 class="ask" id="ask-${node}" tabindex="-1">${esc(q.q)}</h2>
         <div class="choices">${q.opts.map(([k, t]) => `<button class="choice-btn${k === 'risk' ? ' is-urgent' : ''}" type="button" data-action="triPick" data-k="${k}">${esc(t)}</button>`).join('')}</div>`;
     } else {
       tail = `<div id="ask-result" tabindex="-1">${triResult(node)}</div>
-        <p class="restart"><button class="linkish" type="button" data-action="triBack" data-i="0">← 從頭說</button></p>`;
+        <p class="restart"><button class="linkish" type="button" data-action="triBack" data-i="0">從頭再選一次</button></p>`;
     }
-    return `<div class="door-status ${door.open ? 'is-open' : 'is-closed'}"><span class="lamp" aria-hidden="true"></span>${esc(door.text)}<small>示範時間</small></div>
-      ${TRI.length ? '<h1 class="sr-only">玄關</h1>' : ''}
-      <div class="thread">${parts.join('')}${tail}</div>`;
+    return `<div class="thread">${parts.join('')}${tail}</div>`;
   }
   function renderGenkan() {
     const box = $('#genkan');
@@ -509,7 +507,7 @@
   handlers.click.triPick = (el) => { TRI.push(el.dataset.k); renderGenkan(); };
   handlers.click.triBack = (el) => { TRI.length = Number(el.dataset.i); renderGenkan(); };
 
-  /* ---------- 冰箱上的便條（示範內容；投稿需經審核） ---------- */
+  /* ---------- 來過的人說（示範內容；投稿需經審核） ---------- */
   const NOTES = [
     '第一次來超緊張，結果工作人員很溫柔，15 分鐘就結束了。',
     '在這裡第一次把話說出口，沒有人覺得奇怪。',
@@ -520,63 +518,126 @@
   ];
   handlers.click.leaveNote = () => {
     openDialog(`<form class="sheet-body stack" data-form="note">
-      <div class="sheet-head"><h2>留一張便條</h2><button class="icon-btn" type="button" data-close aria-label="關閉">${icon('x')}</button></div>
-      <p class="meta">寫給下一個走進來的人。工作人員看過後才會貼出；請不要寫名字或任何認得出你的事。</p>
-      <label class="field">便條內容<textarea name="note" required maxlength="80" rows="3" placeholder="80 字以內"></textarea></label>
-      <button class="btn primary" type="submit">貼上冰箱</button>
+      <div class="sheet-head"><h2>留一句話給下一個人</h2><button class="icon-btn" type="button" data-close aria-label="關閉">${icon('x')}</button></div>
+      <p class="meta">工作人員看過才會放上來。請不要寫名字，或任何認得出你的事。</p>
+      <label class="field">想說的話<textarea name="note" required maxlength="80" rows="3" placeholder="80 字以內"></textarea></label>
+      <button class="btn primary" type="submit">送出</button>
     </form>`, 'is-small');
   };
   handlers.submit.note = async (f) => {
     try {
-      await api.contact({ name: null, email: null, message: `[便條投稿] ${readForm(f).note}` });
+      await api.contact({ name: null, email: null, message: `[留言投稿] ${readForm(f).note}` });
       f.closest('dialog').close();
-      toast('收到了。看過之後會貼上冰箱');
+      toast('收到了，看過之後會放上來');
     } catch (e) { toast(errMsg(e), 'err'); }
   };
 
-  /* ---------- 首頁＝玄關＋平面圖 ---------- */
+  /* ---------- 首頁：先問你為什麼來，再告訴你部屋裡有什麼 ---------- */
+  /* 彩虹旗六色，依 Gilbert Baker 最初賦予的意義對應服務：
+   * 紅＝生命（PEP）、橘＝療癒（篩檢）、黃＝陽光（活動）、綠＝自然（社群）、藍＝寧靜（諮詢與陪伴）、紫＝靈魂（文化祭） */
+  const DIRECTORY = [
+    ['test', 'orange', '#/testing', '篩檢', '免費、匿名，約 15 分鐘知道結果'],
+    ['pep', 'red', '#/pep', 'PEP', '72 小時內，先看這個'],
+    ['talk', 'blue', '#/consult', '諮詢', '寫下來，或打電話，有人陪你想'],
+    ['group', 'pink', '#/community', '社群', '互助團體、聚會、認識朋友'],
+    ['board', 'yellow', '#/events', '行事曆', '篩檢、外展、團體、講座'],
+    ['pride', 'violet', '#/pride', '文化祭', '台灣彩虹文化祭，每年秋天'],
+    ['prep', 'orange', '#/testing/prep', '篩檢前問卷', '在手機上先填好，9 種語言'],
+    ['map', 'orange', '#/testing/map', '篩檢地點', '部屋與桃竹苗外展點'],
+    ['family', 'blue', '#/family', '家人與朋友', '他出櫃了，我能做什麼'],
+    ['shop', 'pink', '#/store', '義賣小物', '帶一件部屋的東西回家'],
+    ['org', 'violet', '#/partners', '學校與單位', '講座、外展、參訪'],
+    ['lang', 'blue', '#/lang', 'Languages', 'English, Bahasa, Tiếng Việt, ไทย…'],
+  ];
+  const WAY = [
+    ['到新竹火車站前', '站前 SOGO 百貨的對面，民族路上。'],
+    ['找到志光公職那棟大樓', '一樓是志光公職，從旁邊的大樓入口進去。'],
+    ['搭電梯到六樓', '出電梯認小熊標誌，按門鈴就好。'],
+  ];
+  const WORDMARK = 'GisneyLand';
   async function viewHome(seq) {
     if (lastPath !== '/') TRI.length = 0;
     const sched = await loadSchedule();
     if (seq !== renderSeq) return;
     homeCtx = { ...sched, door: doorStatus() };
     const { open } = sched.slotData;
+    const g = sched.items.find((x) => ['peer_group', 'talk', 'other'].includes(x.kind));
     const live = {
-      test: open[0] ? `下一個空檔 ${fmtShort(open[0].starts_at)} ${fmtTime(open[0].starts_at)}` : '看外展場次',
-      talk: homeCtx.door.open ? '現在有人在' : '熄燈中，留言開門後回覆',
-      lounge: (() => { const g = sched.items.find((x) => ['peer_group', 'talk', 'other'].includes(x.kind)); return g ? `下一場聚會 ${keyLabel(g.date)}・${cleanTitle(g.title || '')}`.slice(0, 40) : '隨時歡迎來坐坐'; })(),
-      board: `三週內 ${sched.items.filter((x) => x.date <= addDays(todayKey(), 21)).length} 個場次`,
-      shop: '布章與周邊',
-      books: '衛教與公告',
-      window: '出櫃之後，我能做什麼',
-      guest: '講座・外展合作',
+      test: open[0] ? `下個空檔 ${fmtShort(open[0].starts_at)} ${fmtTime(open[0].starts_at)}` : '',
+      talk: homeCtx.door.open ? '現在有人在' : '',
+      group: g ? `下一場 ${keyLabel(g.date)}` : '',
+      board: `三週內 ${sched.items.filter((x) => x.date <= addDays(todayKey(), 21)).length} 場`,
     };
-    const agenda = sched.items.filter((x) => x.date <= addDays(todayKey(), 21)).slice(0, 5);
+    const agenda = sched.items.filter((x) => x.date <= addDays(todayKey(), 21)).slice(0, 4);
+    const door = homeCtx.door;
     view(`
-      <section class="genkan" id="genkan" aria-label="玄關">${genkanHtml()}</section>
-
-      <section class="plan-wrap" aria-labelledby="plan-h">
-        <div class="section-head"><h2 id="plan-h">部屋平面圖</h2><span class="meta">每個房間是一種服務</span></div>
-        <nav class="plan" aria-label="部屋的房間">
-          ${Object.entries(ROOMS).map(([k, r]) => `<a class="room r-${k}" href="${r.href}" style="grid-area:${k}">
-            <span class="room-name">${esc(r.name)}</span><span class="room-fn">${esc(r.fn)}</span><span class="room-live">${esc(live[k])}</span></a>`).join('')}
-          <div class="room r-entry" style="grid-area:entry"><span class="room-name">玄關</span><span class="room-fn">你在這裡</span></div>
-          <button class="room r-back" type="button" style="grid-area:back" data-action="quickExit"><span class="room-name">後門</span><span class="room-fn">快速離開</span></button>
-        </nav>
+      <section class="hero" aria-labelledby="hero-h">
+        <canvas class="wind" aria-hidden="true"></canvas>
+        <div class="hero-inner">
+          <p class="door ${door.open ? 'is-open' : 'is-closed'}"><span class="lamp" aria-hidden="true"></span>${esc(door.text)}</p>
+          <h1 id="hero-h" class="wordmark"><span class="sr-only">GisneyLand 風城部屋</span>
+            <span class="wm-latin" aria-hidden="true">${[...WORDMARK].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</span>
+            <span class="wm-zh" aria-hidden="true">風城部屋</span></h1>
+          <p class="hero-line">新竹站前六樓的同志社群中心。免費匿名篩檢、有人陪你說話、一起聚會，還有每年秋天的台灣彩虹文化祭。</p>
+          <button class="hero-cue" type="button" data-action="toStart">從你今天的狀況開始</button>
+        </div>
       </section>
 
-      <section class="section" aria-labelledby="ag-h">
-        <div class="section-head"><h2 id="ag-h">這三週，部屋在哪裡</h2><a href="#/events">布告欄 ${icon('arrow')}</a></div>
-        <p class="meta">部屋不只在新竹的那間房，也會到桃園、苗栗外展。</p>
-        ${agenda.length ? `<ol class="agenda">${agenda.map(agendaItem).join('')}</ol>` : empty('接下來三週還沒有排定的場次。')}
+      <section class="start" aria-label="從你的狀況開始"><div class="start-inner" id="genkan">${genkanHtml()}</div></section>
+
+      <section class="index" aria-labelledby="ix-h">
+        <h2 id="ix-h" class="index-h">部屋裡有什麼</h2>
+        <ul>${DIRECTORY.map(([k, tone, h, t, d]) => `<li><a class="ix t-${tone}" href="${h}"${k === 'lang' ? ' lang="en"' : ''}>
+          <span class="ix-name">${esc(t)}</span><span class="ix-desc">${esc(d)}</span>${live[k] ? `<span class="ix-live">${esc(live[k])}</span>` : ''}</a></li>`).join('')}</ul>
       </section>
 
-      <section class="fridge" aria-labelledby="fr-h">
-        <div class="section-head"><h2 id="fr-h">冰箱上的便條</h2><button class="linkish" type="button" data-action="leaveNote">留一張 ${icon('arrow')}</button></div>
-        <ul class="notes">${NOTES.map((n, i) => `<li class="note n-${i % 6}"><p>${esc(n)}</p></li>`).join('')}</ul>
-        <p class="fine">以上是改版示範的便條，不是真實留言。正式上線後，投稿經工作人員看過才會貼出。</p>
+      <section class="band t-yellow home-agenda" aria-labelledby="ag-h">
+        <div class="band-inner">
+          <div class="section-head"><h2 id="ag-h">接下來三週</h2><a href="#/events">看整個行事曆</a></div>
+          <p class="band-lead">部屋不只在新竹站前那層樓，也會到桃園、苗栗外展。</p>
+          ${agenda.length ? `<ol class="agenda">${agenda.map(agendaItem).join('')}</ol>` : empty('接下來三週還沒有排定的場次。')}
+        </div>
+      </section>
+
+      <section class="band t-violet fest" aria-labelledby="fest-h">
+        <div class="marquee" aria-hidden="true"><div class="marquee-track">${'<span>台灣彩虹文化祭</span><span lang="en">GisneyLand Festival</span>'.repeat(4)}</div></div>
+        <div class="band-inner fest-body">
+          <h2 id="fest-h">每年秋天，<br>我們把彩虹帶上新竹街頭。</h2>
+          <p>攤位、舞台、遊行，從 2016 年辦到現在。不是只給同志的節日，是讓每個人都能站出來的那一天。</p>
+          <div class="row"><a class="btn on-band" href="#/pride">看文化祭</a><a class="btn ghost-light" href="#/support">報名當志工</a></div>
+        </div>
+      </section>
+
+      <section class="way" aria-labelledby="way-h">
+        <div class="way-text">
+          <h2 id="way-h" class="way-big">新竹站前，<br>六樓。</h2>
+          <p class="way-addr">${esc(PLACE.address)}</p>
+          <ol class="way-steps">${WAY.map(([t, d]) => `<li><strong>${esc(t)}</strong><span>${esc(d)}</span></li>`).join('')}</ol>
+          <div class="row"><a class="btn ghost" href="${mapsHref()}" target="_blank" rel="noopener noreferrer">${icon('pin')}在地圖上開啟</a><a class="btn ghost" href="${tel(PLACE.phone)}">${icon('phone')}${esc(PLACE.phone)}</a></div>
+        </div>
+        <div class="way-hours"><h3>開放時間</h3>${hoursTable()}<p class="fine">國定假日與活動日以粉專公告為準。</p></div>
+      </section>
+
+      <section class="band t-pink voices" aria-labelledby="vo-h">
+        <div class="band-inner">
+          <div class="section-head"><h2 id="vo-h">來過的人說</h2><button class="linkish" type="button" data-action="leaveNote">留一句話</button></div>
+          ${NOTES.length ? `<ul>${NOTES.map((n) => `<li><p>${esc(n)}</p></li>`).join('')}</ul>` : '<p class="voices-empty">還沒有放上來的留言。</p>'}
+          <p class="fine">投稿經工作人員看過才會放上來。</p>
+        </div>
+      </section>
+      <section class="section home-letter" aria-labelledby="hl-h">
+        <div class="section-head"><h2 id="hl-h">電子報</h2><a href="#/newsletter">看詳細說明</a></div>
+        <div class="form-narrow">${newsletterForm(null)}</div>
       </section>`);
+    const c = app.querySelector('canvas.wind');
+    if (c) (window.mountSilk || window.mountWind)?.(c);
   }
+  handlers.click.toStart = () => {
+    const el = document.querySelector('.start');
+    if (!el) return;
+    el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    el.querySelector('.ask')?.focus({ preventScroll: true });
+  };
 
   /* ---------- 篩檢服務（總覽） ---------- */
   const FIRST_STEPS = [
@@ -602,18 +663,18 @@
     view(`
       ${pageHead('篩檢服務', '免費、匿名，大約 15 分鐘知道結果。駐點可以線上預約，外展場次可以直接去。', {
         eyebrow: 'HIV 匿名篩檢',
-        extra: `<ul class="keyfacts"><li><b>免費</b><span>不收任何費用</span></li><li><b>匿名</b><span>暱稱＋隨機代碼</span></li><li><b>約 15 分鐘</b><span>快篩出結果</span></li><li><b>桃竹苗</b><span>駐點與外展</span></li></ul>`,
+        extra: `<dl class="keyfacts"><div><dt>費用</dt><dd>免費</dd></div><div><dt>需要給的資料</dt><dd>一個暱稱</dd></div><div><dt>等結果</dt><dd><span class="num">15</span> 分鐘左右</dd></div><div><dt>地點</dt><dd>部屋與桃竹苗外展</dd></div></dl>`,
       })}
 
       <section class="section" aria-labelledby="q-h">
-        <div class="section-head"><h2 id="q-h">最近可以預約的時段</h2><a href="#/testing/book">全部時段 ${icon('arrow')}</a></div>
+        <div class="section-head"><h2 id="q-h">最近可以預約的時段</h2><a href="#/testing/book">全部時段</a></div>
         ${quick.length ? `<div class="quick-slots">${quick.map((s) => slotButton(s, data.locById[s.location_id])).join('')}</div>` : empty('目前沒有開放的駐點時段，請看下方外展場次。')}
-        <p class="row" style="margin-top:14px"><a href="#/testing/lookup">已經預約了？查詢或取消 ${icon('arrow')}</a></p>
+        <p class="row" style="margin-top:14px"><a href="#/testing/lookup">已經預約了？查詢或取消</a></p>
       </section>
 
       <section class="section" id="places" aria-labelledby="pl-h">
         <div class="section-head"><h2 id="pl-h">外展場次</h2></div>
-        <p class="meta">外展不用預約，在公告時間內直接到現場即可。以下為示範資料。</p>
+        <p class="meta">外展不用預約，在公告時間內直接到現場即可。</p>
         ${outreach.length ? `<ul class="outreach-list">${outreach.map((o) => `<li class="outreach">
           <span class="ag-kind k-out">${esc(o.region)}</span>
           <strong>${esc(o.location)}</strong>
@@ -626,10 +687,12 @@
       <section class="section" aria-labelledby="fs-h">
         <div class="section-head"><h2 id="fs-h">第一次來？流程是這樣</h2></div>
         <ol class="steps">${FIRST_STEPS.map(([t, d]) => `<li><strong>${esc(t)}</strong><p>${esc(d)}</p></li>`).join('')}</ol>
-        <p class="fine">以上為示範流程，實際以現場工作人員說明為準。</p>
+        <p class="fine">實際以現場工作人員說明為準。</p>
       </section>
 
-      <section class="section tools" aria-label="篩檢工具">
+      <section class="section tools" aria-label="來之前可以先做的事">
+        <a class="tool" href="#/testing/prep">${icon('check')}<strong>篩檢前問卷</strong><span>在手機上先填好，現場直接開始。有 9 種語言。</span></a>
+        <a class="tool" href="#/testing/map">${icon('pin')}<strong>篩檢地點</strong><span>部屋和桃竹苗的外展點，可以依距離排序。</span></a>
         <a class="tool" href="#/testing/timing">${icon('calendar')}<strong>什麼時候驗才準？</strong><span>輸入風險行為的日期，算出空窗期與建議的複驗日。</span></a>
         <a class="tool urgent-tool" href="#/pep">${icon('clock')}<strong>72 小時內？</strong><span>PEP 要越早開始越好，先看這頁。</span></a>
       </section>
@@ -731,9 +794,8 @@
     const local = `${todayKey()}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
     view(`
       <header class="pep-band">
-        <p class="eyebrow">暴露後預防性投藥（PEP）</p>
         <h1>72 小時內，<br>還來得及。</h1>
-        <p class="lead">如果你可能接觸到 HIV（例如保險套破掉、沒有使用保險套、共用針具），PEP 可以大幅降低感染機會。越早開始越有效，最好在 24 小時內，最遲 72 小時。</p>
+        <p class="lead">PEP 是暴露後預防性投藥。如果你可能接觸到 HIV（例如保險套破掉、沒有使用保險套、共用針具），PEP 可以大幅降低感染機會。越早開始越有效，最好在 24 小時內，最遲 72 小時。</p>
         <div class="row"><a class="btn lamp lg" href="${tel('1922')}">${icon('phone')}撥 1922 問哪裡可以拿藥</a><a class="btn ghost-light lg" href="${tel('0800010569')}">${icon('phone')}0800-010-569</a></div>
       </header>
       <div class="guide">
@@ -874,7 +936,6 @@
       const when = `${fmtDay(appt.starts_at)} ${fmtTime(appt.starts_at)}`;
       view(`
         <article class="done">
-          <p class="eyebrow">預約完成</p>
           <h1>到時候見。<br>這是你的匿名代碼：</h1>
           <div class="code-box" role="text" aria-label="預約代碼 ${esc(appt.code)}">${esc(appt.code)}</div>
           <div class="row">
@@ -1023,6 +1084,7 @@
             ${full ? '<p class="fine">名額已滿，送出後會進入候補名單。</p>' : ''}
           </form>`}
           <button class="btn ghost block" type="button" data-action="eventIcs" data-id="${esc(e.id)}">${icon('calendar')}加入行事曆</button>
+          ${dayKey(e.starts_at) === todayKey() ? `<a class="btn ghost block" href="#/events/${esc(e.id)}/checkin">活動現場簽到</a>` : '<p class="fine">活動當天，這裡會出現現場簽到。</p>'}
         </aside>
       </div>`);
   }
@@ -1074,7 +1136,6 @@
       const r = await api.consult({ topic: v.topic, message: v.message, contact: v.contact });
       $('#consult-box').innerHTML = `
         <div class="done">
-          <p class="eyebrow">已收到</p>
           <h2>謝謝你說出來。</h2>
           <p class="meta">這是你的單號：</p>
           <div class="code-box">${esc(r.ticket)}</div>
@@ -1131,7 +1192,6 @@
     if (seq !== renderSeq) return;
     view(`
       ${pageHead('我的', '你存過的預約代碼與諮詢單號。這些資料只存在這台裝置，部屋看不到。')}
-      <div class="notice"><p>${icon('user')} 按頁首「快速離開」會立刻清除這裡的所有紀錄。共用裝置請記得清除。</p></div>
       ${rows.length ? `<ul class="wallet">${rows.map(({ w, status, extra }) => `<li class="wallet-item">
         <div><span class="ag-kind ${w.type === 'appt' ? 'k-test' : w.type === 'consult' ? 'k-group' : 'k-other'}">${esc(WALLET_TYPE[w.type] || '紀錄')}</span>
           <strong class="code-inline">${esc(w.code)}</strong>
@@ -1188,17 +1248,17 @@
         ${groups.length ? `<div class="group-list">${groups.map(groupCard).join('')}</div>` : empty('目前沒有開放的團體')}
       </section>
       <section class="section" aria-labelledby="up-h">
-        <div class="section-head"><h2 id="up-h">接下來的活動</h2><a href="#/events">行事曆 ${icon('arrow')}</a></div>
+        <div class="section-head"><h2 id="up-h">接下來的活動</h2><a href="#/events">行事曆</a></div>
         ${upcoming.length ? `<ol class="agenda">${upcoming.map(agendaItem).join('')}</ol>` : empty('近期沒有活動，敬請期待。')}
       </section>
       <section class="section" aria-labelledby="st-h">
-        <div class="section-head"><h2 id="st-h">我們一起做過的事</h2><a href="#/news">全部報導 ${icon('arrow')}</a></div>
+        <div class="section-head"><h2 id="st-h">我們一起做過的事</h2><a href="#/news">全部報導</a></div>
         <p class="meta">彩虹文化祭、風城跨界影展……這些年在新竹街頭留下的痕跡。</p>
         <ul class="news-list">${reports.slice(0, 6).map(newsItem).join('')}</ul>
       </section>
       <section class="section split-cta">
-        <a href="#/store"><strong>義賣小物</strong><span>帶一件部屋的東西回家</span>${icon('arrow')}</a>
-        <a href="#/support"><strong>成為志工</strong><span>外展、活動、陪伴</span>${icon('arrow')}</a>
+        <a href="#/store"><strong>義賣小物</strong><span>帶一件部屋的東西回家</span></a>
+        <a href="#/support"><strong>成為志工</strong><span>外展、活動、陪伴</span></a>
       </section>`);
   }
   handlers.submit.signup = async (f) => {
@@ -1249,7 +1309,7 @@
   };
 
   /* ---------- 學校與單位合作 ---------- */
-  const PARTNER_TYPES = ['性別友善／性健康講座', '外展匿名篩檢合作', '員工或志工培訓', '媒體採訪', '其他'];
+  const PARTNER_TYPES = ['性別友善／性健康講座', '外展匿名篩檢合作', '參訪與空間使用', '員工或志工培訓', '媒體採訪', '其他'];
   function viewPartners() {
     view(`
       ${pageHead('學校與單位合作', '我們可以到校園、企業、社福單位與社區，帶講座、辦外展篩檢，或一起做性別友善的事。', { eyebrow: '給學校・企業・社福・媒體' })}
@@ -1257,10 +1317,11 @@
         <li><strong>講座與工作坊</strong><p>多元性別、性健康、HIV 與篩檢的基本知識，依對象調整內容與長度。</p></li>
         <li><strong>外展匿名篩檢</strong><p>在活動或校園設攤，提供匿名快篩與諮詢。</p></li>
         <li><strong>培訓</strong><p>給第一線工作者、輔導老師、志工的友善服務培訓。</p></li>
+        <li><strong>參訪與空間使用</strong><p>帶班級或團體來六樓看看，或借用空間辦小型聚會。</p></li>
       </ul>
-      <p class="fine">以上合作類型為改版示範的整理，實際項目以部屋回覆為準。</p>
+      <p class="fine">實際項目以部屋回覆為準。</p>
       <section class="section" aria-labelledby="pf-h">
-        <div class="section-head"><h2 id="pf-h">送出邀約</h2><a href="#/news">新聞稿與報導 ${icon('arrow')}</a></div>
+        <div class="section-head"><h2 id="pf-h">送出邀約</h2><a href="#/news">新聞稿與報導</a></div>
         <form class="card form-wide stack" data-form="partner">
           <div class="form-grid">
             <label class="field">單位名稱<input name="org" required maxlength="60" autocomplete="organization"></label>
@@ -1289,11 +1350,11 @@
   const VOLUNTEER_AREAS = ['外展篩檢現場', '活動與彩虹文化祭', '設計與文字', '陪伴與關懷'];
   function viewSupport() {
     view(`
-      ${pageHead('支持部屋', '讓這間房一直亮著，需要很多人。', { eyebrow: '一起來' })}
+      ${pageHead('支持部屋', '讓六樓的燈一直亮著，需要很多人。', { eyebrow: '一起來' })}
       <section class="section split-cta">
-        <a href="#/store"><strong>義賣小物</strong><span>布章、周邊，所得用於社群服務</span>${icon('arrow')}</a>
-        <a href="#/events"><strong>來參加活動</strong><span>人來了，社群就在</span>${icon('arrow')}</a>
-        <button type="button" data-action="share"><strong>分享給需要的人</strong><span>一個連結，可能幫到一個人</span>${icon('arrow')}</button>
+        <a href="#/store"><strong>義賣小物</strong><span>布章、周邊，所得用於社群服務</span></a>
+        <a href="#/events"><strong>來參加活動</strong><span>人來了，社群就在</span></a>
+        <button type="button" data-action="share"><strong>分享給需要的人</strong><span>一個連結，可能幫到一個人</span></button>
       </section>
       <section class="section" aria-labelledby="vf-h">
         <div class="section-head"><h2 id="vf-h">當志工</h2></div>
@@ -1321,35 +1382,294 @@
     } catch (e) { toast(errMsg(e), 'err'); }
   };
 
-  /* ---------- English・日本語 ---------- */
-  function viewEn() {
+  /* ---------- 其他語言（篩檢說明沿用 GisneyLand 正式站的翻譯） ---------- */
+  const LOCALE_NAMES = { 'zh-TW': '中文', en: 'English', id: 'Bahasa Indonesia', th: 'ไทย', vi: 'Tiếng Việt', my: 'မြန်မာ', tl: 'Tagalog', km: 'ខ្មែរ', bn: 'বাংলা' };
+  const T = (key, loc) => {
+    const I = window.PREP_I18N;
+    if (!I || !I.rows[key]) return key;
+    const i = Math.max(0, I.locales.indexOf(loc));
+    return I.rows[key][i] || I.rows[key][0];
+  };
+  function viewLang() {
+    const locs = (window.PREP_I18N ? window.PREP_I18N.locales : ['zh-TW', 'en']).filter((l) => l !== 'zh-TW');
+    const facts = `<ul class="lang-facts">
+      <li>${icon('pin')}<span class="num">${esc(PLACE.address)}</span></li>
+      <li>${icon('clock')}<span class="num">Tue–Sat 14:00–22:00</span></li>
+      <li>${icon('phone')}<a class="num" href="${tel(PLACE.phone)}">${esc(PLACE.phone)}</a></li>
+      <li>${icon('phone')}<a class="num" href="${tel('0800010569')}">0800-010-569</a></li>
+    </ul>`;
     view(`
-      <header class="page-head"><p class="eyebrow">English・日本語</p><h1 lang="en">GisneyLand Fengcheng Heya</h1>
-        <p class="lead" lang="en">An LGBTQ+ community and health centre for Taoyuan, Hsinchu and Miaoli, Taiwan.</p></header>
-      <div class="lang-cols">
-        <section lang="en" aria-labelledby="en-h">
-          <h2 id="en-h">In brief</h2>
-          <ul class="bullets">
-            <li><strong>Free, anonymous HIV rapid testing.</strong> No name or ID needed. Results in about 15 minutes.</li>
-            <li><strong>Book online</strong> with just a nickname, or walk in to an outreach session.</li>
-            <li><strong>Possible exposure in the last 72 hours?</strong> Go to a hospital emergency department and ask for PEP. Call 1922 to find one.</li>
-            <li><strong>Hotline:</strong> 0800-010-569 (Chinese). Emergency: 119.</li>
-          </ul>
-          <div class="row"><a class="btn primary" href="#/testing/book">Book a test</a><a class="btn ghost" href="#/pep">PEP (72 hours)</a></div>
-        </section>
-        <section lang="ja" aria-labelledby="ja-h">
-          <h2 id="ja-h">ご案内</h2>
-          <ul class="bullets">
-            <li><strong>HIV 検査は無料・匿名。</strong>名前や身分証は不要、約 15 分で結果が分かります。</li>
-            <li><strong>オンライン予約</strong>はニックネームだけで可能。出張検査は予約不要です。</li>
-            <li><strong>72 時間以内に感染の可能性がある場合</strong>は、病院の救急外来で PEP を相談してください。1922 で病院を案内しています。</li>
-            <li><strong>相談電話：</strong>0800-010-569（中国語）。緊急時は 119。</li>
-          </ul>
-          <div class="row"><a class="btn primary" href="#/testing/book">検査を予約</a><a class="btn ghost" href="#/pep">PEP について</a></div>
+      <header class="page-head"><h1 lang="en">Other languages</h1>
+        <p class="lead" lang="en">Free, anonymous HIV testing at GisneyLand, 6th floor, across from SOGO at Hsinchu Station. The pre-test questionnaire is available in 8 languages: fill it in on your phone and show it to the screener.</p>
+        ${facts}</header>
+      <nav class="lang-index" aria-label="Languages">${locs.map((l) => `<a href="#lang-${l}" lang="${l}">${esc(LOCALE_NAMES[l] || l)}</a>`).join('')}<a href="#lang-ja" lang="ja">日本語</a></nav>
+      <div class="lang-list">
+        ${locs.map((l) => `<section class="lang-block" id="lang-${l}" lang="${l}" aria-labelledby="lh-${l}">
+          <h2 id="lh-${l}"><span class="lang-name">${esc(LOCALE_NAMES[l] || l)}</span>${esc(T('notice_title', l))}</h2>
+          <p>${esc(T('notice_paragraph', l))}</p>
+          <div class="row"><a class="btn primary" href="#/testing/prep?lang=${l}">${esc(T('title', l))}</a>${l === 'en' ? '<a class="btn ghost" href="#/pep">PEP: within 72 hours</a>' : ''}</div>
+        </section>`).join('')}
+        <section class="lang-block" id="lang-ja" lang="ja" aria-labelledby="lh-ja">
+          <h2 id="lh-ja"><span class="lang-name">日本語</span>ご案内</h2>
+          <p>HIV 検査は無料・匿名です。名前や身分証は不要、約 15 分で結果が分かります。72 時間以内に感染の可能性がある場合は、病院の救急外来で PEP を相談してください。</p>
+          <div class="row"><a class="btn primary" href="#/testing/book">検査を予約（中国語）</a></div>
         </section>
       </div>
-      <p class="fine" style="margin-top:20px">Booking pages are in Chinese. Translations are for this redesign demo.</p>`);
+      <p class="fine" lang="en">Questionnaire translations come from the GisneyLand website. Booking pages are in Chinese; staff can help on site.</p>`);
+    const anchor = location.hash.split('#')[2];
+    if (anchor) setTimeout(() => document.getElementById(anchor)?.scrollIntoView(), 0);
   }
+
+  /* ---------- 篩檢前問卷：在手機上先填好，到現場交給篩檢員（只存在這個分頁） ---------- */
+  const PREP_KEY = 'fch-prep';
+  const PREP_STEPS = ['notice_title', 'risk_title', 'frequency_screening', 'screening_answer_title'];
+  const YN = ['yes', 'no'];
+  const PREP_Q = [
+    { sec: 'risk_relationship_title', k: 'frequency_sex', o: YN },
+    { k: 'frequency_condom', o: YN, if: (a) => a.frequency_sex === 'yes' },
+    { k: 'frequency_closed_relationship', o: ['yes', 'no', 'none'], if: (a) => a.frequency_sex === 'yes' },
+    { k: 'relationship_aids_question', o: ['yes', 'no', 'unknown'], if: (a) => a.frequency_sex === 'yes' && ['yes', 'no'].includes(a.frequency_closed_relationship) },
+    { k: 'frequency_online_dating', o: YN, if: (a) => a.frequency_sex === 'yes' },
+    { k: 'frequency_public_dating', o: YN, if: (a) => a.frequency_sex === 'yes' },
+    { k: 'frequency_sex_work', o: YN, if: (a) => a.frequency_sex === 'yes' },
+    { k: 'frequency_sex_consumption', o: YN, if: (a) => a.frequency_sex === 'yes' },
+    { sec: 'risk_substance_title', k: 'frequency_alcohol', o: YN, if: (a) => a.frequency_sex === 'yes' },
+    { k: 'frequency_drug', o: YN, if: (a) => a.frequency_sex === 'yes' },
+    { k: 'usage_drug', o: YN },
+    { k: 'frequency_drug_now', o: YN, if: (a) => a.usage_drug === 'yes' },
+    { sec: 'risk_condition_title', k: 'frequency_std', o: YN },
+  ];
+  const PREP_Q2 = [
+    { k: 'frequency_screening', o: ['never', 'oftenly', 'regularly'] },
+    { k: 'last_screening', date: true, if: (a) => a.frequency_screening && a.frequency_screening !== 'never' },
+    { k: 'frequency_pep', o: YN },
+    { k: 'frequency_pep_willingness', o: YN },
+    { k: 'frequency_prep', o: YN },
+    { k: 'frequency_prep_willingness', o: YN },
+  ];
+  const optLabel = (k, v, loc) => (k === 'frequency_screening' ? T(`frequency_screening_${v}`, loc)
+    : T({ yes: 'true', no: 'false', unknown: 'unknown', none: 'no_fixed_partner' }[v], loc));
+  function prepState() {
+    try { return { lang: 'zh-TW', step: 0, a: {}, ...JSON.parse(sessionStorage.getItem(PREP_KEY) || '{}') }; } catch (e) { return { lang: 'zh-TW', step: 0, a: {} }; }
+  }
+  const prepSave = (st) => sessionStorage.setItem(PREP_KEY, JSON.stringify(st));
+  const visibleQs = (list, a) => list.filter((q) => !q.if || q.if(a));
+  function prepQuestion(q, st) {
+    const L = st.lang;
+    const v = st.a[q.k];
+    const head = q.sec ? `<h3 class="prep-sec">${esc(T(q.sec, L))}</h3>` : '';
+    if (q.date) {
+      return `${head}<label class="field prep-q">${esc(T(q.k, L))}<input type="date" name="${q.k}" value="${esc(v || '')}" max="${esc(todayKey())}" data-change="prepAns"></label>`;
+    }
+    return `${head}<fieldset class="prep-q${v ? ' is-answered' : ''}"><legend>${esc(T(q.k, L))}</legend>
+      <div class="pills">${q.o.map((o) => `<label class="pill"><input type="radio" name="${q.k}" value="${o}" data-change="prepAns" ${v === o ? 'checked' : ''}><span>${esc(optLabel(q.k, o, L))}</span></label>`).join('')}</div>
+    </fieldset>`;
+  }
+  function viewPrep() {
+    const st = prepState();
+    const qp = new URLSearchParams((location.hash.split('?')[1] || '').split('#')[0]);
+    if (qp.get('lang') && LOCALE_NAMES[qp.get('lang')] && qp.get('lang') !== st.lang) { st.lang = qp.get('lang'); prepSave(st); }
+    const L = st.lang;
+    const dir = 'ltr';
+    const stepper = `<ol class="stepper" aria-label="${esc(T('title', L))}">${PREP_STEPS.map((k, i) => `<li class="${i < st.step ? 'is-done' : i === st.step ? 'is-current' : ''}"${i === st.step ? ' aria-current="step"' : ''}><span class="num">${i + 1}</span>${esc(T(k, L))}</li>`).join('')}</ol>`;
+    const langPick = `<label class="field lang-pick">${esc(T('language', L))}<select data-change="prepLang">${Object.entries(LOCALE_NAMES).map(([k, n]) => `<option value="${k}" ${k === L ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
+    let body = '';
+    const nav = (canNext, nextLabel = T('question_next', L)) => `<div class="row prep-nav">
+      ${st.step > 0 ? `<button class="btn ghost" type="button" data-action="prepStep" data-d="-1" >上一步</button>` : ''}
+      <button class="btn primary" type="button" data-action="prepStep" data-d="1" ${canNext ? '' : 'disabled'}>${esc(nextLabel)}</button></div>`;
+    if (st.step === 0) {
+      body = `<section class="prep-panel" lang="${L}" dir="${dir}">
+        <h2>${esc(T('notice_title', L))}</h2>
+        <p>${esc(T('notice_paragraph', L))}</p>
+        <label class="check"><input type="checkbox" data-change="prepAns" name="consent_screening" ${st.a.consent_screening ? 'checked' : ''}><span>${esc(T('consent_screening', L))}</span></label>
+        <label class="check"><input type="checkbox" data-change="prepAns" name="consent_needle" ${st.a.consent_needle ? 'checked' : ''}><span>${esc(T('consent_needle', L))}</span></label>
+        ${nav(st.a.consent_screening && st.a.consent_needle)}
+      </section>`;
+    } else if (st.step === 1 || st.step === 2) {
+      const qs = visibleQs(st.step === 1 ? PREP_Q : PREP_Q2, st.a);
+      const done = qs.every((q) => q.date || st.a[q.k]);
+      body = `<section class="prep-panel" lang="${L}" dir="${dir}">
+        <h2>${esc(T(PREP_STEPS[st.step], L))}</h2>
+        ${qs.map((q) => prepQuestion(q, st)).join('')}
+        ${nav(done)}
+      </section>`;
+    } else {
+      const all = [...visibleQs(PREP_Q, st.a), ...visibleQs(PREP_Q2, st.a)];
+      const ans = (q, loc) => (q.date ? (st.a[q.k] || '—') : (st.a[q.k] ? optLabel(q.k, st.a[q.k], loc) : '—'));
+      body = `<section class="prep-panel prep-summary" aria-labelledby="sum-h">
+        <h2 id="sum-h" lang="${L}">${esc(T('screening_answer_title', L))}</h2>
+        <p class="meta">到了現場，把這個畫面拿給篩檢員看。答案只存在這個分頁，關掉就清除。</p>
+        <dl class="sum-list">${all.map((q) => `<div><dt>${esc(T(q.k, 'zh-TW'))}${L !== 'zh-TW' ? `<small lang="${L}">${esc(T(q.k, L))}</small>` : ''}</dt><dd>${esc(ans(q, 'zh-TW'))}${L !== 'zh-TW' && !q.date ? ` <small lang="${L}">${esc(ans(q, L))}</small>` : ''}</dd></div>`).join('')}</dl>
+        <div class="row">
+          <button class="btn primary" type="button" data-action="prepHandoff" lang="${L}">${esc(T('handoff_screening', L))}</button>
+          <button class="btn ghost" type="button" data-action="prepStep" data-d="-1">上一步</button>
+          <button class="btn ghost" type="button" data-action="prepClear">清除答案</button>
+        </div>
+      </section>`;
+    }
+    view(`
+      ${crumb(['篩檢服務', '#/testing'], ['篩檢前問卷'])}
+      ${pageHead('篩檢前問卷', '來之前先在手機上填好，現場就能直接開始。答案只存在這個分頁，不會送出。', { extra: langPick })}
+      ${stepper}
+      ${body}
+      <p class="fine">題目與翻譯取自 GisneyLand 正式站的自我健康管理問卷。不會上傳任何答案。</p>`);
+  }
+  handlers.change.prepLang = (el) => { const st = prepState(); st.lang = el.value; prepSave(st); history.replaceState(null, '', '#/testing/prep'); render(); };
+  handlers.change.prepAns = (el) => {
+    const st = prepState();
+    st.a[el.name] = el.type === 'checkbox' ? el.checked : el.value;
+    prepSave(st);
+    const y = window.scrollY;
+    render().then(() => window.scrollTo(0, y));
+  };
+  handlers.click.prepStep = (el) => {
+    const st = prepState();
+    st.step = Math.min(3, Math.max(0, st.step + Number(el.dataset.d)));
+    prepSave(st);
+    render().then(() => { window.scrollTo(0, 0); app.querySelector('.prep-panel h2')?.focus?.(); });
+  };
+  handlers.click.prepClear = async () => {
+    if (!(await confirmDialog('要清除所有答案嗎？', { okText: '清除', danger: true }))) return;
+    sessionStorage.removeItem(PREP_KEY);
+    render();
+  };
+  handlers.click.prepHandoff = () => {
+    const dlg = openDialog(`<div class="sheet-body handoff">
+      <div class="sheet-head"><h2>給篩檢員</h2><button class="icon-btn" type="button" data-close aria-label="關閉">${icon('x')}</button></div>
+      <p>受檢者已在手機上完成篩檢前問卷，請往下核對答案。</p>
+      ${app.querySelector('.sum-list') ? app.querySelector('.sum-list').outerHTML : ''}
+      <button class="btn primary block" type="button" data-close>核對完成</button>
+    </div>`, 'is-handoff');
+    dlg.querySelector('h2').focus();
+  };
+
+  /* ---------- 篩檢地點地圖（座標取自 GisneyLand 正式站的篩檢地點資料） ---------- */
+  const PLACES = [
+    { id: 'heya', name: '風城部屋', note: '開放時間內都可以來篩檢', kind: 'home', lng: 120.9718535, lat: 24.8035879, area: '新竹市東區' },
+    { id: 'jiaren', name: '嘉仁體健公園', note: '外展點，場次看行事曆', kind: 'out', lng: 121.017968, lat: 24.82767, area: '新竹縣竹北市' },
+    { id: 'jinshan', name: '金山亭（金山六街公園）', note: '外展點，場次看行事曆', kind: 'out', lng: 121.019375, lat: 24.777017, area: '新竹市東區' },
+    { id: 'shizi', name: '獅子亭（竹南頭份運動公園）', note: '外展點，場次看行事曆', kind: 'out', lng: 120.8881885, lat: 24.6895851, area: '苗栗縣竹南鎮' },
+  ];
+  const RAIL = [['苗栗', 120.8223, 24.5703], ['竹南', 120.8806, 24.6866], ['新竹', 120.9716, 24.8016], ['竹北', 121.0093, 24.8392], ['湖口', 121.0449, 24.9031], ['中壢', 121.2257, 24.9536], ['桃園', 121.3136, 24.9891]];
+  const geoKm = (a, b) => {
+    const R = 6371;
+    const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+    const dLng = ((b.lng - a.lng) * Math.PI) / 180;
+    const x = Math.sin(dLat / 2) ** 2 + Math.cos((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(x));
+  };
+  let mapMe = null;
+  function mapSvg() {
+    const lat0 = 24.78;
+    const k = 860;
+    const cos = Math.cos((lat0 * Math.PI) / 180);
+    const P = (lng, lat) => [Math.round((lng - 120.78) * cos * k), Math.round((25.02 - lat) * k)];
+    const rail = RAIL.map(([, lng, lat]) => P(lng, lat).join(',')).join(' ');
+    const STN_LABEL = { 新竹: [-8, 22, 'end'], 竹北: [-10, -4, 'end'], 中壢: [0, -12, 'middle'], 桃園: [0, -12, 'middle'] };
+    const labelPos = { heya: [-14, -10, 'end'], jiaren: [12, 4, 'start'], jinshan: [12, 12, 'start'], shizi: [12, 4, 'start'] };
+    return `<svg class="place-map" viewBox="0 0 470 400" role="img" aria-labelledby="map-t">
+      <title id="map-t">桃竹苗篩檢地點示意圖，沿著台鐵縱貫線由苗栗到桃園</title>
+      <polyline class="pm-rail" points="${rail}"/>
+      ${RAIL.map(([n, lng, lat]) => { const [x, y] = P(lng, lat); const [dx, dy, an] = STN_LABEL[n] || [-10, 4, 'end']; return `<g class="pm-stn"><circle cx="${x}" cy="${y}" r="3.5"/><text x="${x + dx}" y="${y + dy}" text-anchor="${an}">${n}</text></g>`; }).join('')}
+      ${PLACES.map((p) => { const [x, y] = P(p.lng, p.lat); const [dx, dy, a] = labelPos[p.id]; return `<a href="#place-${p.id}" class="pm-pt pm-${p.kind}"><circle cx="${x}" cy="${y}" r="${p.kind === 'home' ? 9 : 6}"/><text x="${x + dx}" y="${y + dy}" text-anchor="${a}">${esc(p.kind === 'home' ? '風城部屋 6F' : p.name.replace(/（.*/, ''))}</text></a>`; }).join('')}
+      ${mapMe ? (() => { const [x, y] = P(mapMe.lng, mapMe.lat); return x > -20 && x < 490 && y > -20 && y < 420 ? `<g class="pm-me"><circle cx="${x}" cy="${y}" r="6"/><text x="${x + 10}" y="${y - 8}">你在這附近</text></g>` : ''; })() : ''}
+    </svg>`;
+  }
+  async function viewMap(seq) {
+    const sched = await loadSchedule();
+    if (seq !== renderSeq) return;
+    const outs = sched.items.filter((x) => x.kind === 'outreach' || x.kind === 'slot').slice(0, 4);
+    const list = PLACES.map((p) => ({ ...p, km: mapMe ? geoKm(mapMe, p) : null })).sort((a, b) => (a.km == null ? 0 : a.km - b.km));
+    view(`
+      ${crumb(['篩檢服務', '#/testing'], ['篩檢地點'])}
+      ${pageHead('篩檢地點', '部屋開門的時候都能篩檢；公園的外展點只在公告的場次才有人。')}
+      <div class="map-wrap">
+        <figure class="map-fig">${mapSvg()}<figcaption class="fine">示意圖，不是實際比例的地圖。灰線是台鐵縱貫線。</figcaption></figure>
+        <div class="map-side">
+          <div class="row"><button class="btn ghost" type="button" data-action="locateMe">${icon('pin')}${mapMe ? '重新定位' : '依離我多遠排序'}</button></div>
+          <p class="fine">位置只在你的瀏覽器裡計算距離，不會送出。</p>
+          <ul class="place-list">${list.map((p) => `<li id="place-${p.id}" class="${p.kind === 'home' ? 'is-home' : ''}">
+            <strong>${esc(p.name)}</strong>
+            <span class="meta">${esc(p.area)}${p.km != null ? `　距離約 <span class="num">${p.km < 10 ? p.km.toFixed(1) : Math.round(p.km)}</span> 公里` : ''}</span>
+            <span>${esc(p.note)}</span>
+            <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.lat},${p.lng}`)}" target="_blank" rel="noopener noreferrer">在地圖上開啟</a>
+          </li>`).join('')}</ul>
+        </div>
+      </div>
+      <section class="section" aria-labelledby="mo-h">
+        <div class="section-head"><h2 id="mo-h">最近的外展與駐點</h2><a href="#/events">行事曆</a></div>
+        ${outs.length ? `<ol class="agenda">${outs.map(agendaItem).join('')}</ol>` : empty('最近沒有排定的外展場次。')}
+      </section>`);
+  }
+  handlers.click.locateMe = () => {
+    if (!navigator.geolocation) return toast('這個瀏覽器不能定位', 'err');
+    navigator.geolocation.getCurrentPosition((pos) => {
+      mapMe = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      render();
+    }, () => toast('沒有拿到位置。可以在瀏覽器設定允許定位，或直接看清單', 'err'), { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 });
+  };
+
+  /* ---------- 彩虹文化祭 ---------- */
+  function viewPride() {
+    view(`
+      <header class="page-head pride-head">
+        <h1>彩虹文化祭</h1>
+        <p class="lead">每年秋天，部屋和夥伴們把攤位、舞台與遊行帶到新竹街上。不是只給同志的節日，是讓每個人都能一起站出來的日子。</p>
+      </header>
+      <div class="pride-cols">
+        <section aria-labelledby="pr-1"><h2 id="pr-1">為什麼要辦</h2>
+          <p>記得每個人在生活裡承受過的偏見，也讓更多人看見多樣的生活方式。透過攤位、展演與座談，彩虹文化不再只屬於特定社群，而是一個大家都能參與的公共場合。</p></section>
+        <section aria-labelledby="pr-2"><h2 id="pr-2">我們想要的樣子</h2>
+          <dl class="pride-values"><div><dt>包容</dt><dd>不論身分背景，都能安全地參加。</dd></div><div><dt>參與</dt><dd>友善的支持者、夥伴與路過的人都歡迎。</dd></div><div><dt>連結</dt><dd>把社群、機構與在地居民串在一起，一年接著一年。</dd></div></dl></section>
+        <section aria-labelledby="pr-3"><h2 id="pr-3">想一起做</h2>
+          <p>擺攤、表演、當志工、贊助，都可以從這裡開始。最新消息以粉專公告為準。</p>
+          <div class="row"><a class="btn primary" href="#/support">報名當志工</a><a class="btn ghost" href="https://www.facebook.com/gisneylandfestival" target="_blank" rel="noopener noreferrer">${icon('external')}文化祭粉專</a></div></section>
+      </div>
+      <section class="section" aria-labelledby="pr-news"><div class="section-head"><h2 id="pr-news">這些年的報導</h2><a href="#/news">全部公告</a></div>
+        <div id="pride-news"></div></section>`);
+    api.posts({ q: '彩虹' }).then(({ items }) => {
+      const box = $('#pride-news');
+      if (box) box.innerHTML = items.length ? `<ul class="news-list">${items.slice(0, 8).map(newsItem).join('')}</ul>` : empty('目前沒有相關報導。');
+    }).catch(() => {});
+  }
+
+  /* ---------- 活動簽到（活動現場用手機簽到；可手寫簽名） ---------- */
+  async function viewCheckin(seq, id) {
+    const e = await api.event(id);
+    if (seq !== renderSeq) return;
+    view(`
+      ${crumb(['行事曆', '#/events'], [cleanTitle(e.title), `#/events/${e.id}`], ['現場簽到'])}
+      ${pageHead('現場簽到', `${cleanTitle(e.title)}，${fmtDay(e.starts_at)} ${fmtRange(e)}`)}
+      <form class="card form-narrow stack" data-form="checkin" data-id="${esc(e.id)}">
+        <label class="field">姓名或代稱<input name="name" required maxlength="80" autocomplete="off"></label>
+        <label class="field">單位 <span class="hint">選填</span><input name="org" maxlength="120" autocomplete="off"></label>
+        <div class="field">簽名 <span class="hint">選填，用手指在框內寫</span>
+          <canvas class="sign-pad" width="600" height="200" aria-label="簽名區"></canvas>
+          <div><button class="btn ghost small" type="button" data-action="clearSign">清除簽名</button></div>
+        </div>
+        <p class="fine">簽到資料和篩檢問卷分開保存，只有授權的工作人員看得到。</p>
+        <button class="btn primary block" type="submit">送出簽到</button>
+      </form>`);
+    const c = app.querySelector('.sign-pad');
+    const ctx = c.getContext('2d');
+    ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#000';
+    let drawing = false;
+    const pt = (ev) => { const r = c.getBoundingClientRect(); return [((ev.clientX - r.left) / r.width) * c.width, ((ev.clientY - r.top) / r.height) * c.height]; };
+    c.addEventListener('pointerdown', (ev) => { drawing = true; c.setPointerCapture(ev.pointerId); ctx.beginPath(); ctx.moveTo(...pt(ev)); c.dataset.signed = '1'; });
+    c.addEventListener('pointermove', (ev) => { if (!drawing) return; ctx.lineTo(...pt(ev)); ctx.stroke(); });
+    c.addEventListener('pointerup', () => { drawing = false; });
+  }
+  handlers.click.clearSign = () => { const c = app.querySelector('.sign-pad'); if (c) { c.getContext('2d').clearRect(0, 0, c.width, c.height); delete c.dataset.signed; } };
+  handlers.submit.checkin = async (f) => {
+    const v = readForm(f);
+    const signed = !!f.querySelector('.sign-pad')?.dataset.signed;
+    const btn = f.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    try {
+      await api.contact({ name: v.name, email: null, message: `[活動簽到] 活動：${f.dataset.id}；單位：${v.org || '未填'}；簽名：${signed ? '有' : '無'}` });
+      f.outerHTML = `<div class="done form-narrow"><h2>簽到完成</h2><p>${esc(v.name)}，歡迎你來。</p><a class="btn ghost" href="#/events/${esc(f.dataset.id)}">回活動頁</a></div>`;
+    } catch (e) { toast(errMsg(e), 'err'); btn.disabled = false; }
+  };
 
   /* ---------- 公告、資源、連結 ---------- */
   const newsItem = (p) => `<li><a href="#/news/${esc(p.id)}">
@@ -1387,7 +1707,7 @@
         <span class="news-kind">${esc(TYPE_TEXT[p.type] || p.type)}</span>
         <h1>${esc(cleanTitle(p.title))}</h1>
         ${p.published_at ? `<p class="meta">${esc(fmtDay(p.published_at))}</p>` : ''}
-        ${p.body ? `<div class="body">${esc(p.body)}</div>` : '<p class="muted">這篇的內文在原站。改版示範只收錄標題。</p>'}
+        ${p.body ? `<div class="body">${esc(p.body)}</div>` : '<p class="muted">這篇的內文請至原站閱讀。</p>'}
         ${source ? `<p style="margin-top:18px"><a class="btn ghost small" href="${esc(source)}" target="_blank" rel="noopener noreferrer">到原站閱讀 ${icon('external')}</a></p>` : ''}
       </article>`);
   }
@@ -1449,22 +1769,37 @@
     view(`${pageHead('全部服務', '依你需要的事情分類。')}<div class="menu-grid">${menuHtml().replace(/ data-close/g, '')}</div>`);
   }
 
-  /* ---------- 聯絡我們 ---------- */
+  /* ---------- 地址與聯絡 ---------- */
   function viewContact() {
     view(`
-      ${pageHead('聯絡我們', '一般問題、建議都可以留言。想問健康或感情的事，用匿名諮詢會有專人回覆。')}
+      ${pageHead('地址與聯絡', '想來坐坐、問活動、談合作，都可以。想問健康或感情的事，用匿名諮詢會有專人回覆。')}
+      <section class="way way-contact" aria-labelledby="ct-way">
+        <div class="way-text">
+          <h2 id="ct-way">怎麼找到部屋</h2>
+          <p class="way-addr">${esc(PLACE.address)}</p>
+          <ol class="way-steps">${WAY.map(([t, d]) => `<li><strong>${esc(t)}</strong><span>${esc(d)}</span></li>`).join('')}</ol>
+          <div class="row"><a class="btn ghost" href="${mapsHref()}" target="_blank" rel="noopener noreferrer">${icon('pin')}在地圖上開啟</a></div>
+        </div>
+        <div class="way-hours"><h3>開放時間</h3>${hoursTable()}<p class="fine">國定假日與活動日以粉專公告為準。</p></div>
+      </section>
       <div class="guide">
-        <form class="guide-main card stack" data-form="contact">
+        <form class="guide-main card stack" data-form="contact" aria-labelledby="ct-form">
+          <h2 id="ct-form">留言給部屋</h2>
           <label class="field">稱呼 <span class="hint">選填</span><input name="name" maxlength="50" autocomplete="off"></label>
           <label class="field">Email <span class="hint">選填，希望我們回覆的話</span><input type="email" name="email" maxlength="120" autocomplete="email"></label>
           <label class="field">訊息<textarea name="message" required maxlength="2000" rows="5"></textarea></label>
-          <button class="btn primary" type="submit">送出</button>
+          <button class="btn primary" type="submit">送出留言</button>
         </form>
         <aside class="guide-side">
-          <h2>其他方式</h2>
+          <h2>直接聯絡</h2>
+          <dl class="facts">
+            <div><dt>電話</dt><dd><a class="num" href="${tel(PLACE.phone)}">${esc(PLACE.phone)}</a></dd></div>
+            <div><dt>LINE</dt><dd>${esc(PLACE.line)}</dd></div>
+            <div><dt>健康專線</dt><dd><a class="num" href="${tel('0800010569')}">0800-010-569</a></dd></div>
+          </dl>
+          <a class="btn ghost block" href="https://www.facebook.com/GisneyLandHSC/" target="_blank" rel="noopener noreferrer">${icon('external')}部屋粉專</a>
           <a class="btn ghost block" href="#/consult">匿名諮詢</a>
-          <a class="btn ghost block" href="#/partners">合作邀約</a>
-          <a class="btn ghost block" href="${tel('0800010569')}">${icon('phone')}0800-010-569</a>
+          <a class="btn ghost block" href="#/partners">合作與參訪</a>
         </aside>
       </div>`);
   }
@@ -1473,38 +1808,60 @@
     try {
       await api.contact({ name: v.name, email: v.email, message: v.message });
       f.reset();
-      toast('已收到你的訊息，謝謝');
+      toast('留言已送出');
     } catch (e) { toast(errMsg(e), 'err'); }
   };
 
-  /* ---------- 問與答（關鍵字小幫手，不送出、不保存） ---------- */
-  const FAQ = [
-    { t: '我剛發生風險行為，怎麼辦？', k: ['PEP', 'pep', '風險', '破掉', '破了', '72', '沒戴', '沒有戴'], a: '如果還在 72 小時內，請盡快到醫院急診或感染科詢問 PEP（暴露後預防性投藥），越早越好。不確定去哪裡，可以撥 1922。', link: '#/pep', label: '看 PEP 怎麼做' },
-    { t: '什麼時候驗才準？', k: ['空窗', '準', '多久', '幾週', '什麼時候驗'], a: '依試劑不同，空窗期約 3 到 12 週。輸入日期就能算出建議的複驗日。', link: '#/testing/timing', label: '算空窗期' },
-    { t: '怎麼預約篩檢？', k: ['篩檢', '預約', '快篩', '怎麼驗'], a: '到「預約篩檢」選地點、日期與時段，只要一個暱稱，完成後會拿到匿名代碼。外展場次不用預約。', link: '#/testing/book', label: '預約篩檢' },
-    { t: '可以取消或改期嗎？', k: ['取消', '改期', '退掉'], a: '用預約代碼就能取消，名額會釋放給其他人。要改期的話，先取消再重新預約。', link: '#/testing/lookup', label: '查詢或取消預約' },
-    { t: '需要實名或身分證嗎？', k: ['匿名', '實名', '身分證', '個資', '隱私', '名字'], a: '不需要。預約代碼與諮詢單號都是隨機產生，聯絡方式是選填。', link: '#/about', label: '隱私承諾' },
-    { t: '諮詢送出後怎麼看回覆？', k: ['諮詢', '回覆', '追蹤', '單號'], a: '送出後會拿到單號，在「查諮詢進度」輸入即可。也可以存到「我的」。', link: '#/consult/track', label: '查諮詢進度' },
-    { t: '我想認識朋友或參加團體', k: ['朋友', '團體', '活動', '報名', '講座', '藥愛'], a: '互助團體與活動都在「社群」與「行事曆」，報名只要暱稱。', link: '#/community', label: '看社群' },
-    { t: '家人跟我出櫃了，我可以怎麼做？', k: ['家人', '爸', '媽', '出櫃', '孩子', '小孩'], a: '先聽、少急著給答案，問「我可以怎麼支持你」。你也可以為自己匿名諮詢。', link: '#/family', label: '給家人與朋友' },
-    { t: '義賣小物怎麼買？', k: ['義賣', '購買', '取貨', '運費', '小物', '布章'], a: '在「義賣小物」加入購物車後結帳，可現場取貨或郵寄。示範版本不會收款。', link: '#/store', label: '義賣小物' },
-  ];
-  const CRISIS_WORDS = /自殺|不想活|輕生|傷害自己|想死|自傷|活不下去/;
-  const CRISIS_TEXT = '如果你現在有立即的危險，請立刻撥打 119。想找人談談，可以撥 1925（安心專線，24 小時）或 1980（張老師）。你不需要一個人撐著。';
-  function answerHelp(text) {
-    const t = String(text || '').trim();
-    if (!t) return { a: '請輸入你想問的問題。' };
-    if (CRISIS_WORDS.test(t)) return { a: CRISIS_TEXT, crisis: true };
-    let best = null;
-    let bestScore = 0;
-    for (const item of FAQ) {
-      const score = item.k.filter((k) => t.includes(k)).length;
-      if (score > bestScore) { best = item; bestScore = score; }
-    }
-    if (best) return { a: best.a, link: best.link, label: best.label };
-    return { a: '我找不到相符的答案。可以換個說法，或用匿名諮詢問工作人員。這個小幫手不是真人，也不做醫療判斷。', link: '#/consult', label: '匿名諮詢' };
+  /* ---------- 電子報（雙重確認：先寄確認信，點了連結才開始寄） ---------- */
+  const newsletterForm = (headingId) => `<form class="card form-narrow stack" data-form="newsletter"${headingId ? ` aria-labelledby="${headingId}"` : ' aria-label="訂閱電子報"'}>
+      ${headingId ? `<h2 id="${headingId}">每月一封，寄到你的信箱</h2>` : ''}
+      <p class="meta">內容以活動、篩檢時段與公告為主。送出後會先寄確認信，點了信中的連結才會開始收到。</p>
+      <label class="field">Email<input type="email" name="email" required maxlength="120" autocomplete="email" placeholder="you@example.com"></label>
+      <button class="btn primary" type="submit">送出，寄確認信給我</button>
+    </form>`;
+  function viewNewsletter() {
+    view(`
+      ${pageHead('電子報', '活動、篩檢時段與公告，整理後寄給你。', { eyebrow: '訂閱' })}
+      <section class="section">
+        <div class="form-narrow">${newsletterForm('nl-h')}</div>
+        
+      </section>`);
   }
-  const answerCard = (r) => `<div class="result tone-${r.crisis ? 'urgent' : 'ok'}"><p>${esc(r.a)}</p>${r.link ? `<a class="btn ghost small" href="${esc(r.link)}">${esc(r.label)} ${icon('arrow')}</a>` : ''}</div>`;
+  handlers.submit.newsletter = async (f) => {
+    const v = readForm(f);
+    try {
+      const r = await api.subscribe(v.email);
+      if (r.status === 'confirmed') {
+        f.outerHTML = `<div class="done form-narrow"><h2>這個信箱已經訂閱了</h2><p>謝謝你，之後會收到電子報。</p></div>`;
+        return;
+      }
+      const demo = r.confirm_token_demo
+        ? `<p class="fine"><a href="#/newsletter/confirm?token=${esc(r.confirm_token_demo)}">前往確認</a></p>`
+        : '';
+      f.outerHTML = `<div class="done form-narrow"><h2>還差一步</h2><p>請到信箱點擊確認連結，確認後才會開始收到電子報。</p>${demo}</div>`;
+    } catch (e) { toast(errMsg(e), 'err'); }
+  };
+  async function viewNewsletterConfirm(seq) {
+    const token = new URLSearchParams(location.hash.split('?')[1] || '').get('token') || '';
+    if (!token) {
+      view(`${pageHead('確認訂閱', '')}<div class="notice err"><p>確認連結不完整，請從信件中的連結再點一次。</p></div><div class="row"><a class="btn ghost" href="#/newsletter">回到電子報</a></div>`);
+      return;
+    }
+    try {
+      await api.subscribeConfirm(token);
+      if (seq !== renderSeq) return;
+      view(`${pageHead('訂閱完成', '謝謝你，之後會收到電子報。')}<div class="row"><a class="btn primary" href="#/events">看近期活動</a><a class="btn ghost" href="#/">回首頁</a></div>`);
+    } catch (e) {
+      if (seq !== renderSeq) return;
+      view(`${pageHead('這個連結無法使用', '確認連結可能已經用過，或網址打錯了。')}<div class="row"><a class="btn primary" href="#/newsletter">重新訂閱</a></div>`);
+    }
+  }
+
+  /* ---------- 問與答（關鍵字小幫手，不送出、不保存） ---------- */
+  /* 問答資料在 js/chat-faq.js，後台可以修改 */
+  const FAQ_LIST = () => window.FCH_CHAT.getChatConfig().faq;
+  const answerHelp = (text) => window.FCH_CHAT.answer(text);
+  const answerCard = (r) => `<div class="result tone-${r.crisis ? 'urgent' : 'ok'}"><p>${esc(r.a)}</p>${r.link ? `<a class="btn ghost small" href="${esc(r.link)}">${esc(r.label)}</a>` : ''}</div>`;
   function viewHelp() {
     view(`
       ${pageHead('問與答', '用關鍵字找答案的小幫手，不是真人。你輸入的內容只在瀏覽器裡處理，不會送出。')}
@@ -1516,7 +1873,7 @@
       <div id="help-answer" aria-live="polite"></div>
       <section class="section" aria-labelledby="faq-h">
         <div class="section-head"><h2 id="faq-h">常見問題</h2></div>
-        <div class="faq">${FAQ.map((f) => `<details><summary>${esc(f.t)}</summary><p>${esc(f.a)}</p><a href="${esc(f.link)}">${esc(f.label)} →</a></details>`).join('')}</div>
+        <div class="faq">${FAQ_LIST().map((f) => `<details><summary>${esc(f.t)}</summary><p>${esc(f.a)}</p><a href="${esc(f.link)}">${esc(f.label)}</a></details>`).join('')}</div>
       </section>`);
   }
   handlers.submit.help = (f) => { $('#help-answer').innerHTML = answerCard(answerHelp(readForm(f).q)); };
@@ -1536,7 +1893,7 @@
       <div class="card" style="margin-top:14px">
         <h2>本機紀錄</h2>
         <p class="meta">「我的」裡存了 ${wallet.get().length} 筆代碼。按頁首「快速離開」會一併清除。</p>
-        ${api.mode === 'mock' ? '<p class="meta">目前為示範資料層，寫入的內容只保存在這台裝置。</p><button class="btn ghost" type="button" data-action="resetDemo">重設示範資料</button>' : ''}
+        
       </div>`);
   }
   handlers.click.setting = (el) => {
@@ -1557,16 +1914,12 @@
     const footer = (site && site.footer) || {};
     const source = (site && site.demo_source) || 'https://www.gisneyland.org/';
     view(`
-      ${pageHead('關於部屋', 'GisneyLand 風城部屋，台灣北區同志社群服務中心。', { eyebrow: '風城裡的一間房' })}
+      ${pageHead('關於部屋', 'GisneyLand 風城部屋，台灣北區同志社群服務中心。')}
       <section class="story" aria-label="部屋的故事">
-        <div class="story-art" aria-hidden="true">
-          <svg viewBox="0 0 220 200"><path class="sa-house" d="M40 190V92L110 38l70 54v98h-46v-46a24 24 0 0 0-48 0v46z"/><path class="sa-door" d="M86 190v-46a24 24 0 0 1 48 0v46z"/>
-          <path class="sa-w sa-w1" d="M0 70h70"/><path class="sa-w sa-w2" d="M10 84h48"/><path class="sa-w sa-w3" d="M150 54h70"/><path class="sa-w sa-w4" d="M168 68h42"/><path class="sa-w sa-w5" d="M0 120h30"/><path class="sa-w sa-w6" d="M196 112h24"/></svg>
-        </div>
         <div class="story-copy">
-          <h2>新竹的風很大，<br>所以我們蓋了一間房。</h2>
-          <p>你可以只來篩檢就走，也可以留下來認識朋友。這裡不問你是誰。</p>
-          <p>燈亮著的時候，門一直開著；燈熄了，網站還在。</p>
+          <h2>GisneyLand，<br>風城裡的樂園。</h2>
+          <p>名字來自一個願望：讓同志在這裡像在樂園一樣自在。你可以只來篩檢就走，也可以留下來認識朋友，這裡不問你是誰。</p>
+          <p>母機構是財團法人台灣紅絲帶基金會，部屋是北區的同志社群服務中心，陪桃園、新竹、苗栗的同志與多元性別朋友。</p>
         </div>
       </section>
       <div class="about-grid" style="margin-top:36px">
@@ -1587,11 +1940,36 @@
         </section>
         <section>
           <h2>關於這個網站</h2>
-          <p>這是改版示範，不是官方網站。公告標題取自原站首頁快照（擷取日 ${esc((site && site.demo_captured_at) || '—')}）；場次、地點與商品皆為虛構示範資料。</p>
+          <p>公告標題取自原站首頁（擷取日 ${esc((site && site.demo_captured_at) || '—')}）。</p>
           <p>原站：<a href="${esc(source)}" target="_blank" rel="noopener noreferrer">${esc(source)}</a></p>
           <p class="fine">${esc(footer.copyright_line || '')}</p>
         </section>
       </div>`);
+  }
+
+  /* ---------- 隱私權、資訊安全、著作權（正式條文待單位提供，這裡只說明本站目前的做法） ---------- */
+  function legalPage(title, lead, sections) {
+    view(`${pageHead(title, lead, { eyebrow: '法律與說明' })}
+      
+      <div class="legal">${sections.map(([h, items]) => `<section class="section"><h2>${esc(h)}</h2><ul class="bullets">${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>`).join('')}</div>`);
+  }
+  function viewPrivacy() {
+    legalPage('隱私權保護', '我們盡量只收集必要的資料。', [
+      ['我們不做什麼', ['不載入追蹤碼、廣告或第三方字型。', '不會把你的瀏覽行為提供給第三方。']],
+      ['我們請你提供什麼', ['預約、諮詢、報名只需要暱稱或預約代碼，不需實名。', '聯絡方式（電話或 Email）一律選填。', '電子報只在你填寫 Email 並點了確認連結後才會寄送。']],
+      ['資料存在哪裡', ['「我的」裡的代碼只存在你目前使用的裝置。', '按頁首「快速離開」會清除這台裝置上的紀錄並立刻離開。']],
+    ]);
+  }
+  function viewSecurity() {
+    legalPage('資訊安全', '怎麼保護你的資料，以及你可以怎麼做。', [
+      ['請不要在網站上填寫', ['身分證字號或其他能認出你的證件號碼。送出前系統會偵測並攔下。', '完整姓名、工作單位或住址等可辨識的資訊。']],
+      ['你可以這樣做', ['在共用裝置上使用後，按「快速離開」，或到「我的」刪除代碼。', '預約代碼與諮詢單號只給自己知道，不要轉傳給別人。']],
+    ]);
+  }
+  function viewCopyright() {
+    legalPage('著作權聲明', '這個網站的內容與來源說明。', [
+      ['內容來源', ['首頁公告標題取自原站首頁快照，著作權屬原單位。']],
+    ]);
   }
 
   /* ---------- 義賣小物 ---------- */
@@ -1631,7 +2009,7 @@
     const { items } = await api.products();
     if (seq !== renderSeq) return;
     view(`
-      ${pageHead('義賣小物', '所得用於社群服務。示範版本不會收款或寄出商品。', { eyebrow: '支持部屋' })}
+      ${pageHead('義賣小物', '所得用於社群服務。', { eyebrow: '支持部屋' })}
       <ul class="product-grid">${productCards(items, cart.get()) || ''}</ul>
       ${items.length ? '' : empty('目前沒有可選購的商品')}`);
     renderCartBar();
@@ -1706,7 +2084,7 @@
             <label class="pill"><input type="radio" name="payment" value="transfer"><span>轉帳</span></label></div></fieldset>
           <label class="field">轉帳後五碼 <span class="hint">選擇轉帳時必填</span><input name="transfer_last5" inputmode="numeric" pattern="[0-9]{5}" maxlength="5"></label>
           <label class="field">備註 <span class="hint">選填</span><textarea name="note" maxlength="300" rows="2"></textarea></label>
-          <p class="fine">示範版本不會收款，也不會寄出商品。</p>
+          
           <button class="btn primary lg block" type="submit">送出訂單</button>
         </form>
       </div>`);
@@ -1739,8 +2117,7 @@
       const r = await api.order({ items: cart.get(), name: v.name, contact: v.contact, pickup: v.pickup, address: v.address, payment: v.payment, transfer_last5: v.transfer_last5 || '', note: v.note });
       cart.set([]);
       dlg.close();
-      openDialog(`<div class="sheet-body done">
-        <p class="eyebrow">謝謝你的支持</p><h2>訂單已送出</h2>
+      openDialog(`<div class="sheet-body done"><h2>訂單已送出</h2>
         <div class="code-box">${esc(r.order_no)}</div>
         <div class="row">${saveBtn('order', r.order_no, '義賣訂單', new Date().toISOString())}<button class="btn" type="button" data-close>完成</button></div>
       </div>`, 'is-small');
@@ -1840,34 +2217,44 @@
   /* ---------- 路由 ---------- */
   const ROUTES = [
     [/^\/?$/, viewHome, 'home'],
-    [/^\/testing$/, viewTestingHub, 'testing', 'test'],
-    [/^\/testing\/book$/, viewBook, 'testing', 'test'],
-    [/^\/testing\/lookup$/, viewLookup, 'testing', 'test'],
-    [/^\/testing\/timing$/, viewTiming, 'testing', 'test'],
+    [/^\/testing$/, viewTestingHub, 'testing'],
+    [/^\/testing\/book$/, viewBook, 'testing'],
+    [/^\/testing\/lookup$/, viewLookup, 'testing'],
+    [/^\/testing\/timing$/, viewTiming, 'testing'],
     [/^\/pep$/, viewPep, 'pep'],
-    [/^\/events$/, viewEvents, 'events', 'board'],
-    [/^\/events\/([^/]+)$/, viewEvent, 'events', 'board'],
-    [/^\/consult$/, viewConsult, 'consult', 'talk'],
-    [/^\/consult\/track$/, viewTrack, 'consult', 'talk'],
+    [/^\/events$/, viewEvents, 'events'],
+    [/^\/events\/([^/]+)$/, viewEvent, 'events'],
+    [/^\/consult$/, viewConsult, 'consult'],
+    [/^\/consult\/track$/, viewTrack, 'consult'],
     [/^\/me$/, viewMe, 'me'],
-    [/^\/community$/, viewCommunity, 'community', 'lounge'],
-    [/^\/groups$/, viewCommunity, 'community', 'lounge'],
-    [/^\/store$/, viewStore, 'community', 'shop'],
-    [/^\/support$/, viewSupport, 'community', 'lounge'],
-    [/^\/family$/, viewFamily, '', 'window'],
-    [/^\/partners$/, viewPartners, '', 'guest'],
-    [/^\/en$/, viewEn, ''],
-    [/^\/outreach$/, viewTestingHub, 'testing', 'test'],
-    [/^\/news$/, viewNews, '', 'books'],
+    [/^\/community$/, viewCommunity, 'community'],
+    [/^\/groups$/, viewCommunity, 'community'],
+    [/^\/store$/, viewStore, 'community'],
+    [/^\/support$/, viewSupport, 'community'],
+    [/^\/family$/, viewFamily, ''],
+    [/^\/partners$/, viewPartners, ''],
+    [/^\/en$/, viewLang, ''],
+    [/^\/lang$/, viewLang, ''],
+    [/^\/pride$/, viewPride, 'community'],
+    [/^\/testing\/prep$/, viewPrep, 'testing'],
+    [/^\/testing\/map$/, viewMap, 'testing'],
+    [/^\/events\/([^/]+)\/checkin$/, viewCheckin, 'events'],
+    [/^\/outreach$/, viewTestingHub, 'testing'],
+    [/^\/news$/, viewNews, ''],
     [/^\/news\/([^/]+)$/, viewPost, '', 'books'],
-    [/^\/resources$/, viewResources, '', 'books'],
+    [/^\/newsletter$/, viewNewsletter, ''],
+    [/^\/newsletter\/confirm$/, viewNewsletterConfirm, ''],
+    [/^\/resources$/, viewResources, ''],
     [/^\/resources\/([^/]+)$/, viewResource, '', 'books'],
-    [/^\/links$/, viewLinks, '', 'books'],
+    [/^\/links$/, viewLinks, ''],
     [/^\/more$/, viewMore, ''],
     [/^\/help$/, viewHelp, ''],
     [/^\/contact$/, viewContact, ''],
     [/^\/settings$/, viewSettings, ''],
     [/^\/about$/, viewAbout, ''],
+    [/^\/privacy$/, viewPrivacy, ''],
+    [/^\/security$/, viewSecurity, ''],
+    [/^\/copyright$/, viewCopyright, ''],
   ];
   function currentPath() {
     const raw = (location.hash || '#/').replace(/^#/, '');
@@ -1875,18 +2262,33 @@
   }
   function notFound() {
     view(`<section class="nf">
-      <p class="eyebrow">404</p>
       <h1 tabindex="-1">這扇門後面沒有東西。</h1>
       <p class="lead">網址可能打錯了，或這一頁已經搬走。</p>
       <div class="row"><a class="btn primary" href="#/">回首頁</a><button class="btn ghost" type="button" data-action="openMenu">看全部服務</button></div>
     </section>`);
   }
+  const TONES = [
+    [/^\/pep/, 'red'], [/^\/testing/, 'orange'], [/^\/outreach/, 'orange'], [/^\/events/, 'yellow'],
+    [/^\/(community|groups|store|support)/, 'pink'], [/^\/(consult|family|help|me|settings)/, 'blue'],
+    [/^\/(pride|partners|about|contact|lang|en)/, 'violet'], [/^\/(news|resources|links|more)/, 'blue'],
+  ];
+  const toneFor = (path) => (TONES.find(([re]) => re.test(path)) || [null, 'ink'])[1];
+  function wipe(tone) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const w = document.createElement('div');
+    w.className = `wipe t-${tone}`;
+    w.setAttribute('aria-hidden', 'true');
+    w.addEventListener('animationend', () => w.remove());
+    document.body.appendChild(w);
+  }
   async function render() {
     const seq = ++renderSeq;
     const path = currentPath();
+    const tone = path === '/' ? 'home' : toneFor(path);
+    if (lastPath !== null && path !== lastPath) wipe(tone === 'home' || tone === 'ink' ? 'violet' : tone);
+    document.documentElement.dataset.tone = tone;
     const route = ROUTES.find(([re]) => re.test(path));
     setActiveNav(route ? route[2] : '');
-    currentRoom = route ? route[3] || null : null;
     document.body.dataset.page = route ? (route[2] || 'other') : 'other';
     if (!route) { notFound(); lastPath = path; window.scrollTo(0, 0); return; }
     app.setAttribute('aria-busy', 'true');
@@ -1899,7 +2301,6 @@
       view(`<div class="notice err"><p>載入失敗：${esc(e.message || '請稍後再試')}</p></div>`);
     }
     if (seq !== renderSeq) return;
-    if (currentRoom && !app.querySelector('.next-rooms')) app.insertAdjacentHTML('beforeend', nextRooms(currentRoom));
     app.setAttribute('aria-busy', 'false');
     if (path === '/consult/track' && pendingTicket) {
       const input = app.querySelector('input[name="ticket"]');
@@ -1919,7 +2320,6 @@
     const mode = cfg.apiMode === 'remote' ? 'remote' : 'mock';
     api = mode === 'remote' ? createRemoteClient(cfg.apiBase) : await createMaeveMock();
     try { site = await api.site(); } catch (e) { site = {}; }
-    $('#demo-badge').hidden = mode !== 'mock';
     applyTitle();
     applyDoor();
     setInterval(applyDoor, 5 * 60 * 1000);
