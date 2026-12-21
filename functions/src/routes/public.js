@@ -8,6 +8,7 @@ const crypto = require('crypto');
 const { validate, RULES } = require('../schema');
 const { HttpError, isAlreadyExists } = require('../db');
 const { rateLimit, asyncRoute, isSafeId, sha256 } = require('../middleware');
+const { createNotifier, validatePushSubscription, pushDocId } = require('../notify');
 
 const SAFE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 去除易混淆字元 0/O/1/I
 const CODE_PATTERN = {
@@ -60,7 +61,7 @@ function publicAppointment(appt, slot, location) {
   };
 }
 
-function createPublicRouter({ db, env = {}, rateMax = 30 }) {
+function createPublicRouter({ db, env = {}, rateMax = 30, notifier = createNotifier({ db }) }) {
   const router = express.Router();
   const writeLimit = rateLimit({ db, windowMs: 60_000, max: rateMax });
   const isProduction = env.APP_ENV === 'production';
@@ -357,7 +358,12 @@ function createPublicRouter({ db, env = {}, rateMax = 30 }) {
     if (existing) await db.update('subscribers', docId, { status: 'pending', token });
     else await db.set('subscribers', docId, { ...v.value, status: 'pending', token });
 
-    // 正式環境必須寄出確認信（寄信功能待接上郵件服務），不回傳 token
+    // 確認連結只放在信件中（排入寄信佇列）；正式環境不回傳 token
+    await notifier.enqueueMail(
+      v.value.email,
+      '請確認風城部屋電子報訂閱',
+      `您好，請點擊以下連結完成電子報訂閱確認（連結有效期間內有效）：\n${notifier.siteUrl}/confirm.html?token=${token}\n\n若這不是您本人的操作，請忽略此信。`,
+    );
     const demo = !isProduction ? { confirm_token_demo: token } : {};
     return res.status(201).json({ status: 'pending', message: '請至信箱點擊確認連結', ...demo });
   }));
@@ -375,7 +381,27 @@ function createPublicRouter({ db, env = {}, rateMax = 30 }) {
     const v = validate(RULES.contacts, req.body);
     if (!v.ok) return bad(res, '表單資料有誤', v.errors);
     await db.insert('contacts', v.value);
+    // 管理者信箱只收到「有新表單」的通知，不含訊息內容（個資不外流到信箱）
+    await notifier.notifyAdmins('風城部屋：有新的聯絡表單', '有一則新的聯絡表單，請至後台查看。');
     return res.status(201).json({ status: 'received', message: '已收到您的訊息' });
+  }));
+
+  // ---- 推播訂閱（前台，受眾 public） -----------------------------------
+  router.post('/push/subscribe', writeLimit, asyncRoute(async (req, res) => {
+    const sub = validatePushSubscription(req.body);
+    await db.set('push_subscriptions', pushDocId('public', sub.endpoint), {
+      audience: 'public', endpoint: sub.endpoint, keys: sub.keys,
+    });
+    return res.status(201).json({ status: 'subscribed' });
+  }));
+
+  router.post('/push/unsubscribe', writeLimit, asyncRoute(async (req, res) => {
+    const endpoint = typeof req.body?.endpoint === 'string' ? req.body.endpoint : '';
+    if (!endpoint.startsWith('https://') || endpoint.length > 500) {
+      return bad(res, '推播端點格式不正確', [{ field: 'endpoint', message: 'https 網址' }]);
+    }
+    await db.remove('push_subscriptions', pushDocId('public', endpoint));
+    return res.json({ status: 'unsubscribed' });
   }));
 
   return router;

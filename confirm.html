@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>確認電子報訂閱｜風城部屋</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css?v=46">
+</head>
+<body>
+  <main class="page-narrow" style="max-width:560px;margin:48px auto;padding:0 20px">
+    <h1 id="title">確認電子報訂閱</h1>
+    <p id="msg" role="status">正在確認…</p>
+    <p><a class="btn ghost" href="index.html">回到首頁</a></p>
+  </main>
+  <script src="js/config.js?v=46"></script>
+  <script src="js/validate.js?v=46"></script>
+  <script src="js/api.js?v=46"></script>
+  <script>
+    (function () {
+      var params = new URLSearchParams(location.search);
+      var token = params.get('token') || '';
+      var msg = document.getElementById('msg');
+      var title = document.getElementById('title');
+      if (!/^[a-f0-9]{48}$/.test(token)) {
+        title.textContent = '連結格式不正確';
+        msg.textContent = '請從信件中的完整連結開啟本頁。';
+        return;
+      }
+      // 確認後立即從網址列移除 token，避免留在瀏覽紀錄或分享時外流
+      history.replaceState(null, '', 'confirm.html');
+      var api = window.createRemoteClient(window.APP_CONFIG.apiBase);
+      api.subscribeConfirm(token).then(function () {
+        title.textContent = '訂閱已確認';
+        msg.textContent = '謝謝您訂閱風城部屋電子報。';
+      }).catch(function (err) {
+        title.textContent = '無法完成確認';
+        msg.textContent = err && err.message ? err.message : '確認連結可能已失效，請重新訂閱。';
+      });
+    })();
+  </script>
+</body>
+</html>
