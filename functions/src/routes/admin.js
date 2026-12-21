@@ -7,7 +7,8 @@
 const express = require('express');
 const { validate, RULES, ADMIN_COLLECTIONS } = require('../schema');
 const { HttpError } = require('../db');
-const { requireAdmin, requireRoleFor, asyncRoute, isSafeId } = require('../middleware');
+const { requireAdmin, requireRoleFor, asyncRoute, isSafeId, rateLimit } = require('../middleware');
+const { createNotifier, validatePushSubscription, pushDocId } = require('../notify');
 
 const PROTECTED_FROM_CREATE = ['appointments', 'orders']; // 需走前台流程，避免繞過容量與庫存檢查
 const APPOINTMENT_STATUSES = ['booked', 'cancelled', 'completed', 'no_show'];
@@ -33,8 +34,9 @@ function audit(db, req, action, collection, recordId) {
   });
 }
 
-function createAdminRouter({ db, tokens }) {
+function createAdminRouter({ db, tokens, notifier = createNotifier({ db }) }) {
   const router = express.Router();
+  const writeLimit = rateLimit({ db, windowMs: 60_000, max: 60 });
   router.use(requireAdmin(tokens));
 
   const idCheck = (req, res, next) => (isSafeId(req.params.id)
@@ -80,6 +82,43 @@ function createAdminRouter({ db, tokens }) {
   router.get('/audit', requireRoleFor(['admin']), asyncRoute(async (req, res) => {
     const limit = Math.min(parseInt(req.query.limit, 10) || 100, 500);
     res.json({ items: await db.recent('audit', limit) });
+  }));
+
+  // ---- 推播：後台（員工）訂閱與公告發送 ---------------------------------
+  router.post('/push/subscribe', writeLimit, asyncRoute(async (req, res) => {
+    const sub = validatePushSubscription(req.body);
+    await db.set('push_subscriptions', pushDocId('staff', sub.endpoint), {
+      audience: 'staff', endpoint: sub.endpoint, keys: sub.keys, role: req.role,
+    });
+    return res.status(201).json({ status: 'subscribed' });
+  }));
+
+  router.post('/push/unsubscribe', writeLimit, asyncRoute(async (req, res) => {
+    const endpoint = typeof req.body?.endpoint === 'string' ? req.body.endpoint : '';
+    if (!endpoint.startsWith('https://') || endpoint.length > 500) {
+      return res.status(400).json({ error: 'invalid_argument', message: '推播端點格式不正確' });
+    }
+    await db.remove('push_subscriptions', pushDocId('staff', endpoint));
+    return res.json({ status: 'unsubscribed' });
+  }));
+
+  router.post('/push/send', requireRoleFor(['admin', 'editor']), writeLimit, asyncRoute(async (req, res) => {
+    const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
+    const body = typeof req.body?.body === 'string' ? req.body.body.trim() : '';
+    const url = typeof req.body?.url === 'string' ? req.body.url.trim() : '/';
+    const audience = req.body?.audience === 'staff' ? 'staff' : 'public';
+    if (!title || title.length > 80) return res.status(400).json({ error: 'invalid_argument', message: '標題為 1–80 字' });
+    if (!body || body.length > 200) return res.status(400).json({ error: 'invalid_argument', message: '內容為 1–200 字' });
+    if (!/^\/[^\s]{0,199}$/.test(url) || url.startsWith('//')) {
+      return res.status(400).json({ error: 'invalid_argument', message: '連結必須是本站相對路徑，例如 /index.html' });
+    }
+    // 員工受眾只允許管理員發送，避免編輯誤發內部提醒
+    if (audience === 'staff' && req.role !== 'admin') {
+      return res.status(403).json({ error: 'forbidden', message: '只有管理員可以發送給後台人員' });
+    }
+    const result = await notifier.pushTo(audience, { title, body, url });
+    await audit(db, req, 'push_send', 'push_subscriptions', audience);
+    return res.json(result);
   }));
 
   // ---- 特殊流程（有業務規則） -------------------------------------------

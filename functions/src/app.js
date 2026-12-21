@@ -12,7 +12,7 @@ const { parseTokens, errorHandler, notFound } = require('./middleware');
  * @param {string} [opts.corsOrigin]  允許的前端來源，預設 *
  * @param {string} [opts.appEnv]      "production" 時不回傳測試用確認碼
  */
-function createApp({ db, adminTokens = '', corsOrigin = '*', appEnv = 'production', rateMax = 30 }) {
+function createApp({ db, adminTokens = '', corsOrigin = '*', appEnv = 'production', rateMax = 30, notifier }) {
   const tokens = parseTokens(adminTokens);
   const app = express();
   app.disable('x-powered-by');
@@ -31,8 +31,8 @@ function createApp({ db, adminTokens = '', corsOrigin = '*', appEnv = 'productio
   });
 
   app.get('/healthz', (req, res) => res.json({ ok: true, time: new Date().toISOString() }));
-  app.use('/api/v1', createPublicRouter({ db, env: { APP_ENV: appEnv }, rateMax }));
-  app.use('/api/v1/admin', createAdminRouter({ db, tokens }));
+  app.use('/api/v1', createPublicRouter({ db, env: { APP_ENV: appEnv }, rateMax, notifier }));
+  app.use('/api/v1/admin', createAdminRouter({ db, tokens, notifier }));
 
   app.use(notFound);
   app.use(errorHandler);

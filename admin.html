@@ -54,5 +54,11 @@
   <script src="js/chat-faq.js?v=45"></script>
   <script src="js/office-store.js?v=45"></script>
   <script src="js/admin.js?v=45"></script>
+  <script src="js/push.js?v=47"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {});
+    }
+  </script>
 </body>
 </html>
