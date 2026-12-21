@@ -12,6 +12,8 @@
     return s ? `?${s}` : '';
   }
 
+  const V = global.FCHValidate;
+
   function createRemoteClient(base) {
     const root = String(base || '').replace(/\/$/, '');
 
@@ -47,24 +49,25 @@
       post: (id) => get(`/posts/${encodeURIComponent(id)}`),
       events: (p) => get('/events', p),
       event: (id) => get(`/events/${encodeURIComponent(id)}`),
-      rsvp: (id, body) => post(`/events/${encodeURIComponent(id)}/rsvp`, body),
+      rsvp: (id, body) => post(`/events/${encodeURIComponent(V.safeId(id, '活動編號'))}/rsvp`, V.rsvp(body || {})),
       locations: () => get('/testing/locations'),
       slots: (p) => get('/testing/slots', p),
-      book: (body) => post('/testing/appointments', body),
-      appointment: (code) => get(`/testing/appointments/${encodeURIComponent(code)}`),
-      cancelAppointment: (code) => post(`/testing/appointments/${encodeURIComponent(code)}/cancel`),
+      book: (body) => post('/testing/appointments', V.appointment(body || {})),
+      appointment: (code) => get(`/testing/appointments/${encodeURIComponent(V.code(code, 'appointment', '預約代碼'))}`),
+      cancelAppointment: (code) => post(`/testing/appointments/${encodeURIComponent(V.code(code, 'appointment', '預約代碼'))}/cancel`),
       outreach: (month) => get('/outreach', { month }),
-      consult: (body) => post('/consultations', body),
-      consultation: (ticket) => get(`/consultations/${encodeURIComponent(ticket)}`),
+      consult: (body) => post('/consultations', V.consult(body || {})),
+      consultation: (ticket) => get(`/consultations/${encodeURIComponent(V.code(ticket, 'consultation', '諮詢單號'))}`),
       products: () => get('/products'),
-      order: (body) => post('/orders', body),
+      order: (body) => post('/orders', V.order(body || {})),
       groups: () => get('/groups'),
-      signup: (id, body) => post(`/groups/${encodeURIComponent(id)}/signup`, body),
+      signup: (id, body) => post(`/groups/${encodeURIComponent(V.safeId(id, '團體編號'))}/signup`, V.signup(body || {})),
       resources: (p) => get('/resources', p),
       resource: (id) => get(`/resources/${encodeURIComponent(id)}`),
       links: () => get('/links'),
-      subscribe: (email) => post('/subscriptions', { email }),
-      contact: (body) => post('/contact', body),
+      subscribe: (email) => post('/subscriptions', V.subscribe({ email })),
+      confirmSubscription: (token) => post('/subscriptions/confirm', { token: String(token || '') }),
+      contact: (body) => post('/contact', V.contact(body || {})),
 
       // 後台（需要權杖）
       admin: {
