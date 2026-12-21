@@ -1,0 +1,20 @@
+{
+  "name": "fengcheng-heya-functions",
+  "version": "1.0.0",
+  "description": "風城部屋後端 API（Firebase Functions + Firestore）",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test test/api.test.js",
+    "serve": "firebase emulators:start --only functions,firestore",
+    "deploy": "firebase deploy --only functions"
+  },
+  "engines": {
+    "node": "22"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "firebase-admin": "^13.0.0",
+    "firebase-functions": "^7.4.1"
+  }
+}

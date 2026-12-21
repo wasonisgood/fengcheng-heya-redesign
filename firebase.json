@@ -13,6 +13,16 @@
       "functions/**",
       ".github/**"
     ],
+    "rewrites": [
+      {
+        "source": "/api/**",
+        "function": {
+          "functionId": "api",
+          "region": "asia-east1",
+          "pinTag": true
+        }
+      }
+    ],
     "headers": [
       {
         "source": "sw.js",
@@ -23,5 +33,19 @@
         "headers": [{ "key": "Cache-Control", "value": "public, max-age=300" }]
       }
     ]
+  },
+  "functions": {
+    "source": "functions",
+    "codebase": "default",
+    "ignore": [
+      "node_modules",
+      ".git",
+      "firebase-debug.log",
+      "*.local"
+    ]
+  },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
   }
 }
