@@ -1,0 +1,41 @@
+name: Deploy Hosting (frontend)
+
+# 增量部署：只有前台靜態檔案或 Hosting 設定變更時才會執行。
+# 後端 Functions 另有獨立工作流（deploy-functions.yml），互不影響。
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'admin.html'
+      - 'css/**'
+      - 'js/**'
+      - 'data/**'
+      - 'icon.svg'
+      - 'manifest.webmanifest'
+      - 'sw.js'
+      - 'firebase.json'
+      - '.firebaserc'
+      - '.github/workflows/deploy-hosting.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-hosting
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy to Firebase Hosting (live channel)
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_FENGCHENG_HEYA_2026 }}
+          projectId: fengcheng-heya-2026
+          channelId: live

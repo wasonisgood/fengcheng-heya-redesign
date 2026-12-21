@@ -1,0 +1,89 @@
+{
+  "_meta": {
+    "description": "風城部屋官網『首頁』內容快照，作為改版示範的 demo 資料來源（只含標題、連結與公開專線，不含文章內文）。",
+    "source_url": "https://www.gisneyland.org/",
+    "captured_at": "2026-12-15",
+    "notes": [
+      "導覽列文字在原站是圖片，名稱依網址推論，標示 inferred: true。",
+      "公告列表原站未顯示日期，故 date 欄位為 null。",
+      "本改版為示範專案，與原單位無隸屬或官方關係；上線前需經單位同意。"
+    ]
+  },
+  "site": {
+    "name": "GisneyLand 風城部屋",
+    "full_name": "台灣北區同志社群服務中心 - GisneyLand 風城部屋",
+    "maintainer": "GisneyLand 服務團隊",
+    "tagline_original": "台灣北區同志社群服務中心"
+  },
+  "navigation": [
+    { "label": "最新消息", "path": "/info/announcement/", "inferred": true },
+    { "label": "新聞稿", "path": "/info/pressrelease/", "inferred": true },
+    { "label": "活動報導", "path": "/info/report/", "inferred": true },
+    { "label": "活動訊息", "path": "/service/activit/", "inferred": true },
+    { "label": "健康專欄", "path": "/column/column/", "inferred": true },
+    { "label": "論壇", "path": "/forum/", "inferred": true },
+    { "label": "醫療資源", "path": "/health/hospital", "inferred": true },
+    { "label": "友善連結", "path": "/link/friendly", "inferred": true },
+    { "label": "義賣商店", "path": "/store", "inferred": true },
+    { "label": "關於我們", "path": "/about/info", "inferred": true },
+    { "label": "日文版", "path": "/jp", "inferred": true },
+    { "label": "聯絡我們", "path": "/about/contactus", "inferred": false }
+  ],
+  "banners": [
+    { "title": "2025 我們一起走過的故事", "image": "/media/adv/20260123141630.png", "href": null },
+    { "title": "2026 藥愛自助互助團體", "image": "/media/adv/20260123142348.jpg", "href": null },
+    { "title": "「風城部屋篩檢服務」", "image": "/media/adv/20260123142409.jpg", "href": null },
+    { "title": "風城部屋義賣小物", "image": "/media/adv/20260123142637.png", "href": null },
+    { "title": "同志健康免費諮詢專線", "image": "/media/adv/20260123142752.png", "href": null }
+  ],
+  "announcements": [
+    { "id": 477, "title": "[部屋篩檢時間資訊](12/1更新)", "date": null, "href": "/info/announcement/detail/?id=477" },
+    { "id": 498, "title": "[部屋外展資訊]桃園、新竹、苗栗12月外展匿名篩檢服務時間", "date": null, "href": "/info/announcement/detail/?id=498" },
+    { "id": 497, "title": "風城部屋2026/12月份活動行事", "date": null, "href": "/info/announcement/detail/?id=497" },
+    { "id": 496, "title": "[部屋外展資訊]桃園、新竹、苗栗11月外展匿名篩檢服務時間", "date": null, "href": "/info/announcement/detail/?id=496" },
+    { "id": 495, "title": "風城部屋2026/11月份活動行事", "date": null, "href": "/info/announcement/detail/?id=495" },
+    { "id": 494, "title": "[部屋外展資訊]桃園、新竹、苗栗9月外展匿名篩檢服務時間", "date": null, "href": "/info/announcement/detail/?id=494" },
+    { "id": 493, "title": "風城部屋2026/9月份活動行事", "date": null, "href": "/info/announcement/detail/?id=493" },
+    { "id": 492, "title": "[部屋外展資訊]桃園、新竹、苗栗8月外展匿名篩檢服務時間", "date": null, "href": "/info/announcement/detail/?id=492" },
+    { "id": 491, "title": "[行事曆] 風城部屋2026/8月份活動行事", "date": null, "href": "/info/announcement/detail/?id=491" },
+    { "id": 489, "title": "[部屋外展資訊]桃園、新竹、苗栗7月外展匿名篩檢服務時間", "date": null, "href": "/info/announcement/detail/?id=489" }
+  ],
+  "press_releases": [
+    { "id": 16, "title": "[新聞稿]627全民愛滋篩檢日", "href": "/info/pressrelease/detail/?id=16" },
+    { "id": 15, "title": "[新聞稿]同志勇敢「出櫃」 僅2%親友不接納", "href": "/info/pressrelease/detail/?id=15" },
+    { "id": 14, "title": "[新聞稿]六都性別平權沙漠 在地同志父母「出櫃」相挺", "href": "/info/pressrelease/detail/?id=14" },
+    { "id": 13, "title": "[新聞稿]暑假現愛滋篩檢潮，多數民眾愛滋知識不及格", "href": "/info/pressrelease/detail/?id=13" },
+    { "id": 11, "title": "[新聞稿]627全民愛滋篩檢日 篩檢愛自己", "href": "/info/pressrelease/detail/?id=11" },
+    { "id": 10, "title": "[新聞稿]竹市愛滋篩檢日系列活動", "href": "/info/pressrelease/detail/?id=10" },
+    { "id": 9, "title": "[新聞稿]627全民愛滋篩檢日 愛滋愛知一起來", "href": "/info/pressrelease/detail/?id=9" },
+    { "id": 8, "title": "[新聞稿]彩虹文化祭再臨風城 首度兩對男同志伴侶公開結婚 保…", "href": "/info/pressrelease/detail/?id=8" },
+    { "id": 7, "title": "[新聞稿]2012台灣彩虹文化祭 引領您看見多元性別文化", "href": "/info/pressrelease/detail/?id=7" },
+    { "id": 6, "title": "[新聞稿]2012台灣彩虹文化祭 新一代同志天后保庇彩虹運動", "href": "/info/pressrelease/detail/?id=6" }
+  ],
+  "reports": [
+    { "id": 65, "title": "2017彩虹文化祭登場　邀請民眾認識多元性別彩虹文化", "href": "/info/report/detail/?id=65" },
+    { "id": 66, "title": "彩虹文化祭聽見同志的告白", "href": "/info/report/detail/?id=66" },
+    { "id": 64, "title": "「2016台灣彩虹文化祭」24日舉辦", "href": "/info/report/detail/?id=64" },
+    { "id": 63, "title": "致力推廣性別友善　風城彩虹文化祭24日暖心登場", "href": "/info/report/detail/?id=63" },
+    { "id": 62, "title": "推廣性別友善理念 「2016台灣彩虹文化祭」9/24竹市站前", "href": "/info/report/detail/?id=62" },
+    { "id": 61, "title": "2016彩虹文化祭 周六新竹市站前廣場登場", "href": "/info/report/detail/?id=61" },
+    { "id": 60, "title": "擁抱多元性別文化 2016彩虹文化祭風城盛大登場", "href": "/info/report/detail/?id=60" },
+    { "id": 59, "title": "扎根社區傳遞多元性別文化 風城跨界影展熱鬧開演", "href": "/info/report/detail/?id=59" },
+    { "id": 58, "title": "風城跨界影展 盼扎根社區傳遞多元性別文化", "href": "/info/report/detail/?id=58" },
+    { "id": 57, "title": "讓民眾認識同志　彩虹文化祭9/26登場", "href": "/info/report/detail/?id=57" }
+  ],
+  "partner_links": [
+    { "name": "中區彩虹天堂" },
+    { "name": "陽光酷兒中心" },
+    { "name": "GisneyLand 風城部屋（原站連結）", "href": "http://www.gisneyland.org" }
+  ],
+  "hotlines": [
+    { "name": "疫情通報及諮詢服務專線", "number": "1922" },
+    { "name": "同志健康免費諮詢專線", "number": "0800-010-569", "note": "你10，我69" }
+  ],
+  "footer": {
+    "legal_links": ["隱私權保護", "資訊安全", "著作權聲明", "本站使用正體字", "聯絡我們"],
+    "contact_email": "service@gisneyland.org",
+    "copyright_line": "版權所有 | 行政院 衛生署 疾病管制局 Copyright: All right reserved. 2011"
+  }
+}

@@ -6,8 +6,8 @@
  *   "remote" → 呼叫 apiBase 指定的後端（server/ 專案）。
  */
 window.APP_CONFIG = {
-  apiMode: "mock",
-  apiBase: "http://localhost:8787/api/v1",
+  apiMode: "remote",
+  apiBase: "/api/v1",
   siteName: "風城部屋",
   // 快速離開：點擊後導向的中性網站（使用者可能在不安全的環境中使用本站）
   quickExitUrl: "https://www.google.com/"
