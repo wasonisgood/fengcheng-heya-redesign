@@ -10,7 +10,6 @@
   const mode = cfg.apiMode === 'remote' ? 'remote' : 'mock';
   const O = window.FCH_OFFICE;
   const CHAT = window.FCH_CHAT;
-  const TOKEN_KEY = 'fch-admin-token';
   const ME_KEY = 'fch-office-me';
   const $ = (s, r = document) => r.querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -26,7 +25,10 @@
   };
 
   let api = null;
-  let token = sessionStorage.getItem(TOKEN_KEY) || '';
+  // 權杖只放在記憶體中（Firebase 會自己保存登入狀態），不寫入 sessionStorage
+  let token = '';
+  let serverRole = ''; // 連線模式：伺服器回傳的角色 admin / editor / counselor
+  let account = ''; // 目前登入的 Email 或手機（只顯示在畫面上）
   let meId = sessionStorage.getItem(ME_KEY) || 'u-mgr';
   const me = () => O.byId('staff', meId) || O.load().staff[0];
   const role = () => me().role;
@@ -59,11 +61,26 @@
       ['products', '商品庫存', M],
       ['audit', '稽核紀錄', M],
     ]],
+    ['系統', [
+      ['people', '人員與權限', M],
+    ]],
   ];
+  // 連線模式：依伺服器角色決定可以看的頁面（與後端的 ADMIN_COLLECTIONS 一致）
+  const REMOTE_PAGES = {
+    admin: ['consultations', 'appointments', 'posts', 'orders', 'products', 'audit', 'people'],
+    editor: ['posts', 'orders', 'products'],
+    counselor: ['consultations', 'appointments'],
+  };
+  const REMOTE_HOME = { admin: 'consultations', editor: 'posts', counselor: 'consultations' };
   const pageList = () => PAGES.flatMap(([, ps]) => ps);
-  const canSee = (k) => { const p = pageList().find(([key]) => key === k); return p && p[2].includes(role()); };
+  const allowedPage = (k) => (mode === 'remote' ? (REMOTE_PAGES[serverRole] || []).includes(k) : Boolean(pageList().find(([key]) => key === k)?.[2].includes(role())));
+  const canSee = (k) => allowedPage(k);
   const pageTitle = (k) => (pageList().find(([key]) => key === k) || [, ''])[1];
-  const currentPage = () => { const k = (location.hash.match(/^#\/([a-z]+)/) || [])[1] || 'today'; return canSee(k) ? k : 'today'; };
+  const homePage = () => (mode === 'remote' ? REMOTE_HOME[serverRole] || 'consultations' : 'today');
+  const currentPage = () => {
+    const k = (location.hash.match(/^#\/([a-z]+)/) || [])[1] || homePage();
+    return canSee(k) ? k : homePage();
+  };
 
   function toast(msg, err) {
     document.querySelectorAll('.office-toast').forEach((x) => x.remove());
@@ -77,15 +94,22 @@
   const errMsg = (e) => (e && e.message) || '操作失敗';
 
   /* ---------- 外框 ---------- */
+  const SERVER_ROLE_LABEL = { admin: '管理員', editor: '內容編輯', counselor: '諮詢人員' };
   function renderShell() {
-    const people = O.load().staff;
-    $('#office-who').innerHTML = `
+    if (mode === 'remote') {
+      $('#office-who').innerHTML = `
+        <p class="who-remote"><strong>${esc(account || '已登入')}</strong><span class="hint">權限：${esc(SERVER_ROLE_LABEL[serverRole] || '—')}</span></p>
+        <button class="btn ghost small" type="button" data-act="logout">登出</button>`;
+    } else {
+      const people = O.load().staff;
+      $('#office-who').innerHTML = `
       <label for="who-select">目前身分<span class="hint">示範用，正式版由登入決定</span></label>
       <select id="who-select" data-change="who">${people.map((p) => `<option value="${esc(p.id)}"${p.id === meId ? ' selected' : ''}>${esc(p.name)}，${esc(p.title)}${p.title === O.ROLES[p.role].label ? '' : `（${esc(O.ROLES[p.role].label)}）`}</option>`).join('')}</select>`;
+    }
     const page = currentPage();
     const badge = badges();
     $('#office-nav').innerHTML = PAGES.map(([group, ps]) => {
-      const mine = ps.filter(([, , r]) => r.includes(role()));
+      const mine = ps.filter(([k]) => allowedPage(k));
       if (!mine.length) return '';
       return `<p class="office-nav-h">${esc(group)}</p><ul>${mine.map(([k, t]) => `<li><a href="#/${k}"${k === page ? ' aria-current="page"' : ''}>${esc(t)}${badge[k] ? `<span class="office-count">${badge[k]}</span>` : ''}</a></li>`).join('')}</ul>`;
     }).join('');
@@ -681,6 +705,29 @@
     const rows = items.map((a) => `<tr><td>${fmt(a.at)}</td><td>${esc(a.role)}</td><td>${esc(a.action)}</td><td>${esc(a.collection)}</td><td class="muted">${esc(a.record_id)}</td></tr>`).join('');
     return `${head('稽核紀錄', '只記錄操作，不記錄權杖與個資內容。')}${tableOf(['時間', '角色', '動作', '集合', '紀錄 ID'], rows)}`;
   };
+  const STAFF_ROLES = [['admin', '管理員'], ['editor', '內容編輯'], ['counselor', '諮詢人員']];
+  const roleOptions = (sel) => STAFF_ROLES.map(([v, l]) => `<option value="${v}"${v === sel ? ' selected' : ''}>${l}</option>`).join('');
+  pages.people = async () => {
+    const { items } = await api.admin.staff(token);
+    const rows = items.map((s) => `<tr>
+      <td>${esc(s.name || '—')}</td>
+      <td>${esc(s.value)}<br><small class="muted">${s.type === 'phone' ? '手機' : 'Email'}</small></td>
+      <td><select data-change="staffRole" data-id="${esc(s.id)}" aria-label="${esc(s.value)} 的角色">${roleOptions(s.role)}</select></td>
+      <td>${s.active ? '啟用中' : '已停用'}</td>
+      <td><button class="btn mini" type="button" data-act="staffActive" data-id="${esc(s.id)}" data-value="${s.active ? '0' : '1'}">${s.active ? '停用' : '啟用'}</button>
+        <button class="btn mini" type="button" data-act="staffDel" data-id="${esc(s.id)}" data-value="${esc(s.value)}">刪除</button></td>
+    </tr>`).join('');
+    const invite = `<section class="o-block"><h2>新增人員</h2>
+      <form class="o-inline" data-form="staffInvite">
+        <label class="field">Email 或手機<input name="identifier" required placeholder="name@example.com 或 0912345678"></label>
+        <label class="field">姓名<input name="name" maxlength="40"></label>
+        <label class="field">角色<select name="role">${roleOptions('counselor')}</select></label>
+        <button class="btn primary" type="submit">加入名單</button>
+      </form>
+      <p class="muted">對方用這個 Email（需完成驗證）、Google 帳號或手機登入，就會得到此角色。名單外的帳號無法進入後台。</p>
+    </section>`;
+    return `${head('人員與權限', '決定誰能登入後台，以及能做什麼。')}${invite}${tableOf(['姓名', '登入帳號', '角色', '狀態', ''], rows)}`;
+  };
 
   /* ---------- 下載 ---------- */
   function download(name, text) {
@@ -721,6 +768,13 @@
         return toast('已儲存，前台小幫手會用新的問答');
       }
       if (act === 'chatReset') { if (!window.confirm('要回復成預設的問答嗎？你改過的內容會消失。')) return; CHAT.resetChatConfig(); chatDraft = null; return after('已回復預設'); }
+      if (act === 'logout') return logout(false);
+      if (act === 'staffActive') { await api.admin.staffUpdate(token, id, { active: value === '1' }); return after(value === '1' ? '已啟用' : '已停用'); }
+      if (act === 'staffDel') {
+        if (!window.confirm(`要把 ${b.dataset.value} 從名單移除嗎？移除後此帳號無法再進入後台。`)) return;
+        await api.admin.staffRemove(token, id);
+        return after('已從名單移除');
+      }
       if (act === 'consultStatus') await api.admin.update(token, 'consultations', id, { status: value });
       if (act === 'apptStatus') await api.admin.action(token, `appointments/${id}/status`, { status: value });
       if (act === 'orderStatus') await api.admin.action(token, `orders/${id}/status`, { status: value });
@@ -750,11 +804,12 @@
     if (f && f.dataset.form === 'post') postPreview(f);
   });
 
-  document.addEventListener('change', (e) => {
+  document.addEventListener('change', async (e) => {
     const el = e.target.closest('[data-change]');
     if (!el) return;
     try {
       if (el.dataset.change === 'who') { meId = el.value; sessionStorage.setItem(ME_KEY, meId); if (!canSee(currentPage())) location.hash = '#/today'; return after(`現在以 ${nameOf(meId)} 的身分檢視`); }
+      if (el.dataset.change === 'staffRole') { await api.admin.staffUpdate(token, el.dataset.id, { role: el.value }); return after('已更新角色'); }
       if (el.dataset.change === 'kitHint') { $('#kit-hint').innerHTML = kitHint(O.stockByKit().find((k) => k.id === el.value)); return; }
       if (el.dataset.change === 'referral') { O.setReferral(el.dataset.id, el.value); return after('已更新轉介狀態'); }
     } catch (err) { toast(errMsg(err), true); }
@@ -769,12 +824,16 @@
     try {
       switch (f.dataset.form) {
         case 'login': {
+          // 緊急權杖登入：只保存在記憶體，重新整理後需要重新輸入
           token = v('token');
-          await api.admin.me(token);
-          sessionStorage.setItem(TOKEN_KEY, token);
+          serverRole = (await api.admin.me(token)).role;
+          account = '權杖登入';
           $('#login').hidden = true;
           return render();
         }
+        case 'staffInvite':
+          await api.admin.staffInvite(token, { identifier: v('identifier'), role: v('role'), name: v('name') });
+          return after('已加入名單。對方用這個帳號登入，就會得到設定的權限');
         case 'clockIn': O.clockIn(meId, v('place'), v('note')); return after(`上班打卡 ${fmtTime(new Date().toISOString())}`);
         case 'clockOut': O.clockOut(meId, v('note')); return after(`下班打卡 ${fmtTime(new Date().toISOString())}，辛苦了`);
         case 'log': O.addLog(meId, v('body')); return after('日誌已儲存');
@@ -812,18 +871,49 @@
   });
 
   function logout(expired) {
-    sessionStorage.removeItem(TOKEN_KEY);
     token = '';
-    $('#login').hidden = false;
-    if (expired) toast('登入已過期，請重新登入', true);
+    serverRole = '';
+    account = '';
+    if (window.FCHAdminAuth) window.FCHAdminAuth.signOut().catch(() => {});
+    showLogin(expired ? '登入已過期，請重新登入' : '');
   }
 
+  function showLogin(text) {
+    $('#login').hidden = false;
+    const m = $('#auth-msg');
+    if (m) { m.textContent = text || ''; m.classList.toggle('is-err', Boolean(text)); }
+  }
+
+  /** 登入狀態變更（Firebase 登入、登出、Token 更新）。先向後端確認角色，名單外的帳號直接登出。 */
+  async function onAuthChange(e) {
+    const d = e.detail || {};
+    if (d.mode === 'mock') return;
+    // 登出時不清除畫面上的提示訊息（例如「登入已過期」）
+    if (!d.signedIn) { if (!token) $('#login').hidden = false; return; }
+    token = d.token;
+    account = d.email || d.phone || account;
+    if (serverRole) return; // Token 只是刷新，角色沒有變
+    try {
+      serverRole = (await api.admin.me(token)).role;
+    } catch (err) {
+      if (err.status === 403) {
+        await window.FCHAdminAuth.signOut().catch(() => {});
+        return showLogin(err.message || '此帳號尚未獲得後台權限，請聯絡管理員');
+      }
+      if (err.status === 401) return logout(true);
+      return showLogin(errMsg(err));
+    }
+    $('#login').hidden = true;
+    render();
+  }
+
+  document.addEventListener('fch-auth', onAuthChange);
   window.addEventListener('hashchange', render);
   setInterval(() => { tickClock(); const n = $('#punch-now'); if (n) n.textContent = fmtTime(new Date().toISOString()); }, 30000);
 
   async function boot() {
     api = mode === 'remote' ? createRemoteClient(cfg.apiBase) : await createMaeveMock();
-    if (mode === 'remote' && !token) { $('#login').hidden = false; }
+    if (mode === 'remote') { showLogin(''); return; } // 等 Firebase 回報登入狀態
     render();
   }
   boot();

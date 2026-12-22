@@ -8,6 +8,7 @@ const express = require('express');
 const { validate, RULES, ADMIN_COLLECTIONS } = require('../schema');
 const { HttpError } = require('../db');
 const { requireAdmin, requireRoleFor, asyncRoute, isSafeId, rateLimit } = require('../middleware');
+const { ROLES, normalizeIdentifier, staffDocId } = require('../auth');
 const { createNotifier, validatePushSubscription, pushDocId } = require('../notify');
 
 const PROTECTED_FROM_CREATE = ['appointments', 'orders']; // 需走前台流程，避免繞過容量與庫存檢查
@@ -34,10 +35,10 @@ function audit(db, req, action, collection, recordId) {
   });
 }
 
-function createAdminRouter({ db, tokens, notifier = createNotifier({ db }) }) {
+function createAdminRouter({ db, tokens, notifier = createNotifier({ db }), verifyIdToken }) {
   const router = express.Router();
   const writeLimit = rateLimit({ db, windowMs: 60_000, max: 60 });
-  router.use(requireAdmin(tokens));
+  router.use(requireAdmin(tokens, { db, verifyIdToken }));
 
   const idCheck = (req, res, next) => (isSafeId(req.params.id)
     ? next()
@@ -77,6 +78,75 @@ function createAdminRouter({ db, tokens, notifier = createNotifier({ db }) }) {
       events_upcoming: events.filter((e) => e.status === 'published' && new Date(e.starts_at).getTime() > now).length,
       contacts_new: contacts.filter((c) => c.status === 'new').length,
     });
+  }));
+
+  // ---- 員工名單（帳號登入的授權來源）：只有管理員可以管理 ---------------
+  const staffView = (d) => ({
+    id: d.id, type: d.type, value: d.value, name: d.name || '', role: d.role, active: d.active !== false, created_at: d.created_at,
+  });
+  const adminCount = async () => (await db.list('staff')).filter((s) => s.role === 'admin' && s.active !== false).length;
+
+  router.get('/staff', requireRoleFor(['admin']), asyncRoute(async (req, res) => {
+    const items = (await db.list('staff')).map(staffView).sort((a, b) => a.value.localeCompare(b.value));
+    res.json({ items });
+  }));
+
+  router.post('/staff', requireRoleFor(['admin']), writeLimit, asyncRoute(async (req, res) => {
+    const norm = normalizeIdentifier(req.body?.identifier);
+    if (!norm) return res.status(400).json({ error: 'invalid_argument', message: '請輸入 Gmail / Email 或台灣手機（09 開頭）' });
+    const role = req.body?.role;
+    if (!ROLES.includes(role)) return res.status(400).json({ error: 'invalid_argument', message: '角色必須是 admin、editor 或 counselor' });
+    const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+    if (name.length > 40) return res.status(400).json({ error: 'invalid_argument', message: '姓名最多 40 字' });
+    const id = staffDocId(norm.identifier);
+    if (await db.get('staff', id)) return res.status(409).json({ error: 'conflict', message: '此帳號已在名單中' });
+    const doc = { type: norm.type, value: norm.value, name, role, active: true, created_at: new Date().toISOString() };
+    await db.set('staff', id, doc);
+    await audit(db, req, 'staff_invite', 'staff', id);
+    return res.status(201).json(staffView({ id, ...doc }));
+  }));
+
+  router.patch('/staff/:id', requireRoleFor(['admin']), writeLimit, idCheck, asyncRoute(async (req, res) => {
+    const current = await db.get('staff', req.params.id);
+    if (!current) return res.status(404).json({ error: 'not_found', message: '找不到此人員' });
+    const patch = {};
+    if (req.body?.role !== undefined) {
+      if (!ROLES.includes(req.body.role)) return res.status(400).json({ error: 'invalid_argument', message: '角色不正確' });
+      patch.role = req.body.role;
+    }
+    if (req.body?.active !== undefined) {
+      if (typeof req.body.active !== 'boolean') return res.status(400).json({ error: 'invalid_argument', message: 'active 必須是 true 或 false' });
+      patch.active = req.body.active;
+    }
+    if (typeof req.body?.name === 'string') {
+      if (req.body.name.trim().length > 40) return res.status(400).json({ error: 'invalid_argument', message: '姓名最多 40 字' });
+      patch.name = req.body.name.trim();
+    }
+    if (Object.keys(patch).length === 0) return res.status(400).json({ error: 'invalid_argument', message: '沒有可更新的欄位' });
+    // 防止把自己鎖在門外，以及讓系統沒有管理員
+    const losesAdmin = current.role === 'admin' && current.active !== false
+      && ((patch.role && patch.role !== 'admin') || patch.active === false);
+    if (losesAdmin && req.staffId === current.id) {
+      return res.status(409).json({ error: 'conflict', message: '不能移除或降級自己的管理員權限' });
+    }
+    if (losesAdmin && (await adminCount()) <= 1) {
+      return res.status(409).json({ error: 'conflict', message: '至少需要保留一位管理員' });
+    }
+    const updated = await db.update('staff', current.id, patch);
+    await audit(db, req, 'staff_update', 'staff', current.id);
+    return res.json(staffView(updated));
+  }));
+
+  router.delete('/staff/:id', requireRoleFor(['admin']), writeLimit, idCheck, asyncRoute(async (req, res) => {
+    const current = await db.get('staff', req.params.id);
+    if (!current) return res.status(404).json({ error: 'not_found', message: '找不到此人員' });
+    if (req.staffId === current.id) return res.status(409).json({ error: 'conflict', message: '不能刪除自己' });
+    if (current.role === 'admin' && current.active !== false && (await adminCount()) <= 1) {
+      return res.status(409).json({ error: 'conflict', message: '至少需要保留一位管理員' });
+    }
+    await db.remove('staff', current.id);
+    await audit(db, req, 'staff_remove', 'staff', current.id);
+    return res.status(204).end();
   }));
 
   router.get('/audit', requireRoleFor(['admin']), asyncRoute(async (req, res) => {

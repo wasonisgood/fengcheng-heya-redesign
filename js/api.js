@@ -81,6 +81,11 @@
         update: (token, collection, id, body) => request('PATCH', `/admin/${collection}/${id}`, { token, body }),
         remove: (token, collection, id) => request('DELETE', `/admin/${collection}/${id}`, { token }),
         action: (token, path, body) => request('POST', `/admin/${path}`, { token, body }),
+        // 人員與權限（只有管理員）
+        staff: (token) => request('GET', '/admin/staff', { token }),
+        staffInvite: (token, body) => request('POST', '/admin/staff', { token, body }),
+        staffUpdate: (token, id, body) => request('PATCH', `/admin/staff/${id}`, { token, body }),
+        staffRemove: (token, id) => request('DELETE', `/admin/staff/${id}`, { token }),
       },
     };
   }
