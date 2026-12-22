@@ -2073,7 +2073,7 @@
         <ul class="cart-lines" id="cart-lines"><li class="meta">載入中…</li></ul>
         <form class="stack" data-form="order" style="margin-top:18px">
           <label class="field">稱謂<input name="name" required maxlength="40" autocomplete="name" placeholder="例如：小綠"></label>
-          <label class="field">手機號碼<input name="contact" required maxlength="20" inputmode="tel" autocomplete="tel" placeholder="09xx-xxx-xxx"></label>
+          <label class="field">手機或 Email<input name="contact" required maxlength="120" autocomplete="email tel" placeholder="09xx-xxx-xxx 或 name@example.com"></label>
           <fieldset><legend class="small-legend">取貨方式</legend><div class="pills">
             <label class="pill"><input type="radio" name="pickup" value="pickup" checked><span>現場取貨</span></label>
             <label class="pill"><input type="radio" name="pickup" value="delivery"><span>郵寄或超商取貨</span></label></div></fieldset>

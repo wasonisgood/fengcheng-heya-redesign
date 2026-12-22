@@ -7,7 +7,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebas
 import {
   getAuth, onIdTokenChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
   sendEmailVerification, GoogleAuthProvider, signInWithPopup, signInWithPhoneNumber,
-  RecaptchaVerifier, signOut,
+  linkWithPhoneNumber, verifyBeforeUpdateEmail, RecaptchaVerifier, signOut,
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
 
 const cfg = window.APP_CONFIG || {};
@@ -27,6 +27,8 @@ const ERRORS = {
   'auth/popup-closed-by-user': '已取消 Google 登入',
   'auth/quota-exceeded': '簡訊額度已用完，請稍後再試',
   'auth/captcha-check-failed': '人機驗證失敗，請再試一次',
+  'auth/requires-recent-login': '為了安全，請先登出後重新登入，再綁定',
+  'auth/credential-already-in-use': '這個手機已綁定其他帳號',
 };
 const explain = (e) => ERRORS[e && e.code] || (e && e.message) || '登入失敗，請稍後再試';
 
@@ -97,6 +99,69 @@ async function phoneConfirmSubmit(form) {
 }
 
 /* ---------- 啟動 ---------- */
+/** 後台人員需要同時有「已驗證的 Email」與「手機」；回傳還缺哪一項 */
+function missingFactors(user) {
+  const missing = [];
+  if (!(user.email && user.emailVerified)) missing.push('email');
+  if (!user.phoneNumber) missing.push('phone');
+  return missing;
+}
+
+/** 顯示綁定表單：只顯示缺少的那一項，並隱藏登入表單 */
+function showBind(missing) {
+  const show = missing.length > 0;
+  $('#bind').hidden = !show;
+  $('#login-methods').hidden = show;
+  $('#bind-phone-form').hidden = !missing.includes('phone');
+  $('#bind-phone-code').hidden = true;
+  $('#bind-email-form').hidden = !missing.includes('email');
+  $('#bind-refresh').hidden = !show;
+  $('#recaptcha').hidden = !show;
+}
+
+async function bindPhoneStart(form) {
+  const digits = form.phone.value.replace(/[\s-]/g, '');
+  if (!/^09\d{8}$/.test(digits)) return say('請輸入 09 開頭的 10 碼手機號碼', true);
+  if (!verifier) verifier = new RecaptchaVerifier(auth, 'recaptcha', { size: 'invisible' });
+  try {
+    phoneConfirm = await linkWithPhoneNumber(auth.currentUser, `+886${digits.slice(1)}`, verifier);
+  } catch (err) {
+    if (verifier) verifier.clear();
+    verifier = null;
+    throw err;
+  }
+  $('#bind-phone-code').hidden = false;
+  return say('驗證碼已傳送到你的手機，請在 5 分鐘內輸入。');
+}
+
+async function bindPhoneCode(form) {
+  const code = form.code.value.trim();
+  if (!/^\d{6}$/.test(code)) return say('驗證碼為 6 位數字', true);
+  if (!phoneConfirm) return say('請先取得驗證碼', true);
+  await phoneConfirm.confirm(code);
+  phoneConfirm = null;
+  // 手機已綁定，強制刷新 Token，讓後台拿到新的 phone_number
+  await auth.currentUser.getIdToken(true);
+  return say('手機已綁定。');
+}
+
+async function bindEmail(form) {
+  const email = form.email.value.trim().toLowerCase();
+  if (!EMAIL_RE.test(email)) return say('請輸入正確的 Email', true);
+  // 寄驗證信到新 Email，點了連結後 Email 才會綁定並標記為已驗證
+  await verifyBeforeUpdateEmail(auth.currentUser, email);
+  return say('已寄出驗證信。請到信箱點連結，完成後按「我已完成驗證，重新檢查」。');
+}
+
+async function refreshBind() {
+  if (!auth || !auth.currentUser) return;
+  await auth.currentUser.reload();
+  await auth.currentUser.getIdToken(true);
+  const missing = missingFactors(auth.currentUser);
+  if (missing.length) return say(`還缺少：${missing.map((m) => (m === 'email' ? 'Email 驗證' : '手機')).join('、')}`, true);
+  return say('');
+}
+
 function start() {
   if (cfg.apiMode !== 'remote' || !cfg.firebase) {
     emit({ mode: 'mock' });
@@ -106,9 +171,16 @@ function start() {
   auth = getAuth(app);
   // ID Token 約每小時更新一次，這裡會在每次更新時通知後台，避免過期
   onIdTokenChanged(auth, async (user) => {
-    if (!user) return emit({ signedIn: false });
+    if (!user) {
+      showBind([]);
+      return emit({ signedIn: false });
+    }
     const token = await user.getIdToken();
-    return emit({ signedIn: true, token, email: user.email || '', phone: user.phoneNumber || '' });
+    const missing = missingFactors(user);
+    showBind(missing);
+    return emit({
+      signedIn: true, token, email: user.email || '', phone: user.phoneNumber || '', missing,
+    });
   });
 }
 
@@ -127,17 +199,23 @@ document.addEventListener('submit', async (e) => {
     if (kind === 'password') await passwordSubmit(form, e.submitter && e.submitter.value === 'signup');
     if (kind === 'phone-start') await phoneStart(form);
     if (kind === 'phone-code') await phoneConfirmSubmit(form);
+    if (kind === 'bind-phone-start') await bindPhoneStart(form);
+    if (kind === 'bind-phone-code') await bindPhoneCode(form);
+    if (kind === 'bind-email') await bindEmail(form);
   } catch (err) {
     say(explain(err), true);
   }
 });
 
 document.addEventListener('click', async (e) => {
-  const btn = e.target.closest('[data-auth-action="google"]');
+  const btn = e.target.closest('[data-auth-action]');
   if (!btn) return;
+  const action = btn.dataset.authAction;
   if (!auth) return say('目前是示範模式，不需要登入', true);
   try {
-    await signInWithPopup(auth, new GoogleAuthProvider());
+    if (action === 'google') await signInWithPopup(auth, new GoogleAuthProvider());
+    if (action === 'refresh') await refreshBind();
+    if (action === 'signout') await signOut(auth);
   } catch (err) {
     say(explain(err), true);
   }
