@@ -12,6 +12,7 @@ const { onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { defineSecret, defineString } = require('firebase-functions/params');
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
+const { getAuth } = require('firebase-admin/auth');
 const { createApp } = require('./src/app');
 const { FirestoreDb } = require('./src/db');
 const { seedDatabase } = require('./src/seed');
@@ -75,6 +76,8 @@ function getApp() {
         corsOrigin: CORS_ORIGIN.value(),
         appEnv: APP_ENV.value(),
         notifier,
+        // 後台帳號登入：驗證 Firebase ID Token 的簽章與有效期（含撤銷檢查）
+        verifyIdToken: (token) => getAuth().verifyIdToken(token, true),
       });
     })().catch((err) => {
       appPromise = null; // 失敗時下次請求重新初始化

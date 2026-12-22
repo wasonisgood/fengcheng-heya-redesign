@@ -1,6 +1,7 @@
 'use strict';
 const crypto = require('crypto');
 const { HttpError } = require('./db');
+const { resolveStaff } = require('./auth');
 
 const sha256 = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
 
@@ -17,16 +18,42 @@ function parseTokens(raw) {
   return map;
 }
 
-/** 後台身分驗證：Authorization: Bearer <token>，角色寫入 req.role */
-function requireAdmin(hashedTokens) {
-  return (req, res, next) => {
+/**
+ * 後台身分驗證：Authorization: Bearer <token>，角色寫入 req.role。
+ * 1. 靜態權杖（ADMIN_TOKENS，緊急備用）。
+ * 2. Firebase ID Token：驗證簽章後，依 staff 名單決定角色；登入成功但不在名單內回 403。
+ */
+function requireAdmin(hashedTokens, { db, verifyIdToken } = {}) {
+  return async (req, res, next) => {
     const header = req.get('authorization') || '';
     const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
-    const role = token && hashedTokens.get(sha256(token));
-    if (!role) return res.status(401).json({ error: 'unauthorized', message: '需要有效的後台權杖' });
-    req.role = role;
-    req.actor = `${role}:${sha256(token).slice(0, 8)}`; // 稽核紀錄不保存權杖本身
-    return next();
+    if (!token) return res.status(401).json({ error: 'unauthorized', message: '需要登入後台' });
+
+    const staticRole = hashedTokens.get(sha256(token));
+    if (staticRole) {
+      req.role = staticRole;
+      req.actor = `${staticRole}:${sha256(token).slice(0, 8)}`; // 稽核紀錄不保存權杖本身
+      return next();
+    }
+
+    if (!verifyIdToken || !db) return res.status(401).json({ error: 'unauthorized', message: '需要有效的後台權杖' });
+    let claims;
+    try {
+      claims = await verifyIdToken(token);
+    } catch (err) {
+      return res.status(401).json({ error: 'unauthorized', message: '登入已過期，請重新登入' });
+    }
+    try {
+      const staff = await resolveStaff(db, claims);
+      if (!staff) return res.status(403).json({ error: 'forbidden', message: '此帳號尚未獲得後台權限，請聯絡管理員' });
+      req.role = staff.role;
+      req.staffId = staff.id;
+      req.actor = `staff:${staff.id.slice(2, 10)}`; // 稽核紀錄不含 Email / 手機
+      return next();
+    } catch (err) {
+      console.error('staff lookup failed', err);
+      return res.status(500).json({ error: 'internal_error', message: '伺服器發生錯誤' });
+    }
   };
 }
 

@@ -12,6 +12,17 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css?v=45">
+  <style>
+    .login { max-width: 420px; margin: 40px auto; padding: 0 20px; }
+    .login-h { font-size: 1rem; margin: 22px 0 8px; }
+    .login .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .login .block { width: 100%; }
+    #auth-msg { min-height: 1.4em; margin: 12px 0; }
+    #auth-msg.is-err { color: #9b1c1c; }
+    .login-emergency { margin-top: 28px; }
+    .who-remote { margin: 0 0 6px; }
+    .who-remote .hint { display: block; font-size: .85rem; opacity: .75; }
+  </style>
 </head>
 <body class="office">
   <a class="skip-link" href="#office-main">跳到主要內容</a>
@@ -40,11 +51,40 @@
 
   <section id="login" class="login" hidden>
     <h1>工作台登入</h1>
-    <p class="muted">請輸入後台權杖（由系統管理員發放）。權杖只保存在本分頁的 sessionStorage，關閉分頁即清除。</p>
-    <form class="stack" data-form="login">
-      <label class="field">權杖<input type="password" name="token" required autocomplete="off"></label>
-      <button class="btn primary block" type="submit">登入</button>
+    <p class="muted">請用管理員加入人員名單的 Email、Google 或手機登入。帳號本身不會自動取得權限。</p>
+
+    <h2 class="login-h">Email 與密碼</h2>
+    <form class="stack" data-auth="password">
+      <label class="field">Email<input type="email" name="email" required autocomplete="username"></label>
+      <label class="field">密碼<input type="password" name="password" required minlength="8" autocomplete="current-password"></label>
+      <div class="row">
+        <button class="btn primary" type="submit" value="signin">登入</button>
+        <button class="btn ghost" type="submit" value="signup" formnovalidate>建立帳號</button>
+      </div>
     </form>
+
+    <h2 class="login-h">其他方式</h2>
+    <div class="row">
+      <button class="btn ghost block" type="button" data-auth-action="google">使用 Google 登入</button>
+    </div>
+    <form class="stack" data-auth="phone-start">
+      <label class="field">手機號碼（簡訊驗證碼）<input type="tel" name="phone" placeholder="0912345678" required autocomplete="tel-national"></label>
+      <button class="btn ghost block" type="submit">傳送驗證碼</button>
+    </form>
+    <form class="stack" id="phone-code-form" data-auth="phone-code" hidden>
+      <label class="field">6 位數驗證碼<input type="text" name="code" inputmode="numeric" maxlength="6" required autocomplete="one-time-code"></label>
+      <button class="btn primary block" type="submit">確認登入</button>
+    </form>
+    <div id="recaptcha"></div>
+    <p id="auth-msg" class="notice" role="status" aria-live="polite"></p>
+
+    <details class="login-emergency">
+      <summary>緊急權杖登入（系統管理員用）</summary>
+      <form class="stack" data-form="login">
+        <label class="field">權杖<input type="password" name="token" required autocomplete="off"></label>
+        <button class="btn ghost block" type="submit">以權杖登入</button>
+      </form>
+    </details>
   </section>
 
   <script src="js/config.js?v=45"></script>
@@ -53,7 +93,8 @@
   <script src="js/maeve-mock.js?v=45"></script>
   <script src="js/chat-faq.js?v=45"></script>
   <script src="js/office-store.js?v=45"></script>
-  <script src="js/admin.js?v=45"></script>
+  <script src="js/admin.js?v=46"></script>
+  <script type="module" src="js/admin-auth.js?v=1"></script>
   <script src="js/push.js?v=47"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

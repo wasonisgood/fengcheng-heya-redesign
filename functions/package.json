@@ -5,7 +5,7 @@
   "private": true,
   "main": "index.js",
   "scripts": {
-    "test": "node --test test/api.test.js test/notify.test.js",
+    "test": "node --test test/api.test.js test/notify.test.js test/auth.test.js",
     "serve": "firebase emulators:start --only functions,firestore",
     "deploy": "firebase deploy --only functions"
   },
