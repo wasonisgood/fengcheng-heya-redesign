@@ -711,22 +711,24 @@
     const { items } = await api.admin.staff(token);
     const rows = items.map((s) => `<tr>
       <td>${esc(s.name || '—')}</td>
-      <td>${esc(s.value)}<br><small class="muted">${s.type === 'phone' ? '手機' : 'Email'}</small></td>
-      <td><select data-change="staffRole" data-id="${esc(s.id)}" aria-label="${esc(s.value)} 的角色">${roleOptions(s.role)}</select></td>
+      <td>${esc(s.email)}</td>
+      <td class="num">${esc(s.phone)}</td>
+      <td><select data-change="staffRole" data-id="${esc(s.id)}" aria-label="${esc(s.email)} 的角色">${roleOptions(s.role)}</select></td>
       <td>${s.active ? '啟用中' : '已停用'}</td>
       <td><button class="btn mini" type="button" data-act="staffActive" data-id="${esc(s.id)}" data-value="${s.active ? '0' : '1'}">${s.active ? '停用' : '啟用'}</button>
-        <button class="btn mini" type="button" data-act="staffDel" data-id="${esc(s.id)}" data-value="${esc(s.value)}">刪除</button></td>
+        <button class="btn mini" type="button" data-act="staffDel" data-id="${esc(s.id)}" data-value="${esc(s.email)}">刪除</button></td>
     </tr>`).join('');
     const invite = `<section class="o-block"><h2>新增人員</h2>
       <form class="o-inline" data-form="staffInvite">
-        <label class="field">Email 或手機<input name="identifier" required placeholder="name@example.com 或 0912345678"></label>
+        <label class="field">Email<input name="email" type="email" required placeholder="name@example.com"></label>
+        <label class="field">手機<input name="phone" type="tel" required placeholder="0912345678"></label>
         <label class="field">姓名<input name="name" maxlength="40"></label>
         <label class="field">角色<select name="role">${roleOptions('counselor')}</select></label>
         <button class="btn primary" type="submit">加入名單</button>
       </form>
-      <p class="muted">對方用這個 Email（需完成驗證）、Google 帳號或手機登入，就會得到此角色。名單外的帳號無法進入後台。</p>
+      <p class="muted">Email 與手機都要填。對方登入時兩者都必須驗證，且與這裡填的完全一致，才會得到此角色。</p>
     </section>`;
-    return `${head('人員與權限', '決定誰能登入後台，以及能做什麼。')}${invite}${tableOf(['姓名', '登入帳號', '角色', '狀態', ''], rows)}`;
+    return `${head('人員與權限', '決定誰能登入後台，以及能做什麼。')}${invite}${tableOf(['姓名', 'Email', '手機', '角色', '狀態', ''], rows)}`;
   };
 
   /* ---------- 下載 ---------- */
@@ -832,7 +834,7 @@
           return render();
         }
         case 'staffInvite':
-          await api.admin.staffInvite(token, { identifier: v('identifier'), role: v('role'), name: v('name') });
+          await api.admin.staffInvite(token, { email: v('email'), phone: v('phone'), role: v('role'), name: v('name') });
           return after('已加入名單。對方用這個帳號登入，就會得到設定的權限');
         case 'clockIn': O.clockIn(meId, v('place'), v('note')); return after(`上班打卡 ${fmtTime(new Date().toISOString())}`);
         case 'clockOut': O.clockOut(meId, v('note')); return after(`下班打卡 ${fmtTime(new Date().toISOString())}，辛苦了`);
@@ -896,6 +898,10 @@
     try {
       serverRole = (await api.admin.me(token)).role;
     } catch (err) {
+      // 還沒完成 Email 或手機的驗證：保持登入，讓使用者在畫面上綁定缺少的那一項
+      if (err.status === 403 && err.data && err.data.error === 'incomplete_verification') {
+        return showLogin(err.message);
+      }
       if (err.status === 403) {
         await window.FCHAdminAuth.signOut().catch(() => {});
         return showLogin(err.message || '此帳號尚未獲得後台權限，請聯絡管理員');

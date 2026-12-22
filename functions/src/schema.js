@@ -41,6 +41,7 @@ function validate(rules, body, options = {}) {
         if (rule.max && v.length > rule.max) { fail(errors, field, `長度不可超過 ${rule.max} 字`); break; }
         if (rule.format === 'email' && !EMAIL_PATTERN.test(v)) { fail(errors, field, 'Email 格式不正確'); break; }
         if (rule.format === 'phone' && !PHONE_PATTERN.test(v)) { fail(errors, field, '電話格式不正確'); break; }
+        if (rule.format === 'contact' && !(v.includes('@') ? (EMAIL_PATTERN.test(v) && v.length <= 120) : PHONE_PATTERN.test(v))) { fail(errors, field, '聯絡方式請填手機號碼或 Email'); break; }
         if (rule.noNationalId && TW_ID_PATTERN.test(v)) { fail(errors, field, '請勿填寫身分證字號等身分資訊'); break; }
         value[field] = v;
         break;
@@ -106,7 +107,7 @@ const RULES = {
   rsvps: {
     event_id: { type: 'string', required: true, max: 64 },
     alias: { type: 'string', required: true, max: 30, noNationalId: true },
-    contact: { type: 'string', max: 120, format: 'phone', noNationalId: true },
+    contact: { type: 'string', max: 120, format: 'contact', noNationalId: true },
     status: { type: 'enum', values: ['confirmed', 'waitlist', 'cancelled'], default: 'confirmed' },
   },
   testing_locations: {
@@ -125,7 +126,7 @@ const RULES = {
     slot_id: { type: 'string', required: true, max: 64 },
     code: { type: 'string', max: 20 },
     alias: { type: 'string', max: 30, noNationalId: true },
-    contact: { type: 'string', max: 120, noNationalId: true },
+    contact: { type: 'string', max: 120, format: 'contact', noNationalId: true },
     consent_reminder: { type: 'boolean', default: false },
     note: { type: 'string', max: 200, noNationalId: true },
     status: { type: 'enum', values: ['booked', 'cancelled', 'completed', 'no_show'], default: 'booked' },
@@ -133,7 +134,7 @@ const RULES = {
   consultations: {
     topic: { type: 'enum', values: ['health', 'testing', 'relationship', 'family', 'legal', 'other'], required: true },
     message: { type: 'string', required: true, max: 2000, noNationalId: true },
-    contact: { type: 'string', max: 120, noNationalId: true },
+    contact: { type: 'string', max: 120, format: 'contact', noNationalId: true },
     status: { type: 'enum', values: ['new', 'in_progress', 'replied', 'closed'], default: 'new' },
   },
   products: {
@@ -145,7 +146,7 @@ const RULES = {
   },
   orders: {
     items: { type: 'any', required: true },
-    contact: { type: 'string', required: true, max: 120, noNationalId: true },
+    contact: { type: 'string', required: true, max: 120, format: 'contact', noNationalId: true },
     pickup: { type: 'enum', values: ['pickup', 'delivery'], default: 'pickup' },
     name: { type: 'string', max: 40, noNationalId: true },
     address: { type: 'string', max: 200, noNationalId: true },
@@ -166,7 +167,7 @@ const RULES = {
   group_signups: {
     group_id: { type: 'string', required: true, max: 64 },
     alias: { type: 'string', required: true, max: 30, noNationalId: true },
-    contact: { type: 'string', max: 120, noNationalId: true },
+    contact: { type: 'string', max: 120, format: 'contact', noNationalId: true },
     status: { type: 'enum', values: ['pending', 'accepted', 'waitlist', 'declined'], default: 'pending' },
   },
   resources: {

@@ -53,6 +53,7 @@
     <h1>工作台登入</h1>
     <p class="muted">請用管理員加入人員名單的 Email、Google 或手機登入。帳號本身不會自動取得權限。</p>
 
+    <div id="login-methods">
     <h2 class="login-h">Email 與密碼</h2>
     <form class="stack" data-auth="password">
       <label class="field">Email<input type="email" name="email" required autocomplete="username"></label>
@@ -75,8 +76,28 @@
       <label class="field">6 位數驗證碼<input type="text" name="code" inputmode="numeric" maxlength="6" required autocomplete="one-time-code"></label>
       <button class="btn primary block" type="submit">確認登入</button>
     </form>
+    </div>
     <div id="recaptcha"></div>
     <p id="auth-msg" class="notice" role="status" aria-live="polite"></p>
+
+    <section id="bind" hidden>
+      <h2 class="login-h">完成帳號驗證</h2>
+      <p class="muted">後台人員需要同時驗證 Email 與手機，而且要和管理員登記的資料相同。</p>
+      <form class="stack" id="bind-phone-form" data-auth="bind-phone-start" hidden>
+        <label class="field">手機號碼<input type="tel" name="phone" placeholder="0912345678" required autocomplete="tel-national"></label>
+        <button class="btn ghost block" type="submit">傳送驗證碼</button>
+      </form>
+      <form class="stack" id="bind-phone-code" data-auth="bind-phone-code" hidden>
+        <label class="field">6 位數驗證碼<input type="text" name="code" inputmode="numeric" maxlength="6" required autocomplete="one-time-code"></label>
+        <button class="btn primary block" type="submit">綁定手機</button>
+      </form>
+      <form class="stack" id="bind-email-form" data-auth="bind-email" hidden>
+        <label class="field">Email<input type="email" name="email" required autocomplete="email"></label>
+        <button class="btn ghost block" type="submit">寄出驗證信</button>
+      </form>
+      <button class="btn primary block" type="button" data-auth-action="refresh" id="bind-refresh" hidden>我已完成驗證，重新檢查</button>
+      <button class="btn ghost block" type="button" data-auth-action="signout">登出</button>
+    </section>
 
     <details class="login-emergency">
       <summary>緊急權杖登入（系統管理員用）</summary>

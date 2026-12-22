@@ -52,6 +52,18 @@
     return v;
   }
 
+  /** 聯絡方式可以是手機或 Email：有 @ 就當 Email 檢查，否則當手機檢查（不再強迫手機） */
+  function checkContact(value, label = '聯絡方式') {
+    const v = text(value);
+    if (!v) return '';
+    if (v.includes('@')) {
+      if (!EMAIL.test(v) || v.length > 120) throw fail(`${label}的 Email 格式不正確`, 'contact');
+      return v.toLowerCase();
+    }
+    if (!PHONE.test(v)) throw fail(`${label}格式不正確（請填手機號碼或 Email）`, 'contact');
+    return v;
+  }
+
   function checkEmail(value, { required = false, label = 'Email' } = {}) {
     const v = text(value);
     if (!v) {
@@ -85,7 +97,7 @@
       return {
         slot_id: body.slot_id,
         alias: checkText(body.alias, '暱稱', { max: 30, noNationalId: true }),
-        contact: checkPhone(body.contact),
+        contact: checkContact(body.contact),
         consent_reminder: Boolean(body.consent_reminder),
         note: checkText(body.note, '備註', { max: 200, noNationalId: true }),
       };
@@ -95,7 +107,7 @@
     rsvp(body) {
       return {
         alias: checkText(body.alias, '暱稱', { required: true, max: 30, noNationalId: true }),
-        contact: checkPhone(body.contact),
+        contact: checkContact(body.contact),
       };
     },
 
@@ -103,7 +115,7 @@
     signup(body) {
       return {
         alias: checkText(body.alias, '暱稱', { required: true, max: 30, noNationalId: true }),
-        contact: checkPhone(body.contact),
+        contact: checkContact(body.contact),
       };
     },
 
@@ -114,7 +126,7 @@
       return {
         topic: body.topic,
         message: checkText(body.message, '諮詢內容', { required: true, max: 2000, noNationalId: true }),
-        contact: checkPhone(body.contact),
+        contact: checkContact(body.contact),
       };
     },
 
@@ -130,8 +142,8 @@
         if (!Number.isInteger(qty) || qty < 1 || qty > 10) throw fail('每項數量需為 1–10', 'items');
         merged.set(it.product_id, (merged.get(it.product_id) || 0) + qty);
       }
-      const contact = checkPhone(body.contact);
-      if (!contact) throw fail('請填寫聯絡手機', 'contact');
+      const contact = checkContact(body.contact);
+      if (!contact) throw fail('請填寫聯絡手機或 Email', 'contact');
       const pickup = body.pickup === 'delivery' ? 'delivery' : 'pickup';
       const payment = ['cash', 'online', 'transfer'].includes(body.payment) ? body.payment : 'cash';
       const address = checkText(body.address, '寄送地址', { max: 200, noNationalId: true });

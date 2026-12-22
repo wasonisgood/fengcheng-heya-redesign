@@ -45,6 +45,14 @@ function requireAdmin(hashedTokens, { db, verifyIdToken } = {}) {
     }
     try {
       const staff = await resolveStaff(db, claims);
+      if (staff && staff.missing) {
+        const label = staff.missing.map((m) => (m === 'email' ? 'Email' : '手機')).join('與');
+        return res.status(403).json({
+          error: 'incomplete_verification',
+          message: `帳號尚未完成驗證，請再綁定${label}。後台人員需要同時驗證 Email 與手機。`,
+          missing: staff.missing,
+        });
+      }
       if (!staff) return res.status(403).json({ error: 'forbidden', message: '此帳號尚未獲得後台權限，請聯絡管理員' });
       req.role = staff.role;
       req.staffId = staff.id;

@@ -106,8 +106,16 @@
   /* ---- 前台：頁尾的訂閱按鈕 ---- */
   function mountPublicToggle() {
     const host = document.querySelector('.footer-base');
-    if (!host || !supported()) return;
-    const btn = el('button', { type: 'button', class: 'btn ghost small', id: 'push-toggle' }, '接收活動通知');
+    if (!host) return;
+    // 頁尾是深色底，按鈕要用 ghost-light（白字白框），否則文字會看不見
+    const btn = el('button', { type: 'button', class: 'btn ghost-light small', id: 'push-toggle' }, '接收活動通知');
+    if (!supported()) {
+      // 不支援時也要讓訪客知道原因，而不是整個按鈕消失
+      btn.textContent = '此瀏覽器不支援活動通知';
+      btn.disabled = true;
+      host.appendChild(btn);
+      return;
+    }
     host.appendChild(btn);
     const refresh = async () => {
       const on = await Push.isSubscribed().catch(() => false);
